@@ -62,7 +62,7 @@ Docstring messages are turned off because the project does not require a docstri
 
 | ID | Message | Where | Decision | Reason |
 | :--- | :--- | :--- | :--- | :--- |
-| P1 | W0718, catches any exception (2) | `app.py` 276, `scheduler.py` 82 | Accepted | The Admin page and the retry loop must survive any failure (R1.5). The failure is recorded in the `runs` table |
+| P1 | W0718, catches any exception (2) | `app.py` 276, `scheduler.py` 82 | Accepted | The Admin page and the retry loop must survive any failure (risk 6). The failure is recorded in the `runs` table |
 | P2 | W1510, `subprocess.run` without `check` | `scheduler.py` 47 | Accepted | The return code is read and included in the run status |
 | P3 | W0621, name reused from the outer scope (3) | `app.py` 273 (2), `pipeline.py` 111 | Fix later | The outer names only exist in the `if __name__ == "__main__"` block. No effect on behaviour |
 | P4 | R0914, more than 15 local variables (2) | `gtfs.py` 132, `pipeline.py` 90 | Accepted | One-pass functions; splitting them would pass the same values around |

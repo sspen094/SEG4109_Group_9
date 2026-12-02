@@ -2,7 +2,7 @@
 
 A full cycle runs the Node ingestion package (packages/ingestion) to append
 new public feedback to data/reviews.jsonl, then the Python pipeline to clean,
-score, tag and store it. A failed cycle is retried with back-off (R1.5), and
+score, tag and store it. A failed cycle is retried with back-off (risk 6), and
 every attempt is logged in the runs table shown on the Admin page.
 
     python -m trfd.scheduler          # run every day at TRFD_RUN_AT (default 02:00)
