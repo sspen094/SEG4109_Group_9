@@ -2,14 +2,14 @@
 
 ## 1. Software Development Lifecycle (SDLC)
 - Framework: Hybrid. A plan-driven, phase-gate lifecycle covers project definition, requirements and design (milestones M1 to M3, Sep 14 to Nov 5, 2026). Construction then runs as two planned increments of one-week, Scrum-style sprints: Increment 1 (Nov 6 to 19) builds the data pipeline (M4), and Increment 2 (Nov 20 to Dec 3) builds the dashboard views, alerting and end-to-end integration (M5). Closure follows (M6, Dec 5). At each milestone gate the instructor, acting as sponsor, reviews the deliverables and decides go, recycle or kill.
-- Planning & Tracking: Work items are logged as GitHub Issues and prioritized in Project Boards. The baseline WBS and schedule are kept in OpenProject; each sprint pulls its work packages from that baseline into GitHub Issues.
+- Planning & Tracking: The baseline WBS, schedule and risk register are kept in OpenProject. Each one-week sprint starts at the Monday team meeting and uses the WBS work packages in OpenProject as its sprint backlog. GitHub is used for version control, pull requests and code review.
 
 ## 2. Version Control & Branching Strategy
 - Workflow: GitHub Flow.
 - main: Always contains production-ready, tested code.
 - feature/* | fix/* | docs/*: Short-lived branches created from main for isolated changes.
 - Commit Convention: Conventional Commits (feat:, fix:, docs:, refactor:, test:, chore:).
-- Pull requests reference their issue with "Closes #n" so the issue closes on merge, and need one approving review from another group member.
+- Pull requests need one approving review from another group member.
 
 ## 3. Code Review & Definition of Done (DoD)
 1. Code compiles/runs locally without errors or regressions.
