@@ -1,6 +1,6 @@
 # Schedule Risk Simulation: Monte Carlo and PERT
 
-WBS 1.2.8. Supports risks R4.1 (schedule slippage) and R3.1 (team availability). Method: PERT and PERT simulation (Larson & Gray, Chapter 7 appendix).
+WBS 1.2.8. Supports risk 8 (schedule slip and team availability). Method: PERT and PERT simulation (Larson & Gray, Chapter 7 appendix).
 
 ## 1. Result
 
@@ -88,7 +88,7 @@ Criticality index: share of runs (scenario A) in which the activity is on the pa
 
 M1 to M5 are protected by the spare days in front of each gate. M6 is not.
 
-## 7. Responses to consider (R4.1)
+## 7. Responses to consider (risk 8)
 
 1. **Start work when its inputs are ready, not on the gate date.** Doing this from M3 on raises the chance of meeting Dec 5 from 4.2% to 84.0% at no cost, and P80 becomes Fri Dec 4.
 2. **Plan Saturday Dec 5 as a working day.** On its own this raises the chance to 57.1%.
@@ -97,8 +97,8 @@ M1 to M5 are protected by the spare days in front of each gate. M6 is not.
 
 ## 8. Limits
 
-- The 0.8 and 1.5 factors are a rule for all packages, not estimates from their owners. Wider factors for R2.1, R1.4 or R3.1 work would lower the results.
-- Durations are sampled independently. Midterms and finals (R3.1) affect everyone at once, which would widen the spread.
+- The 0.8 and 1.5 factors are a rule for all packages, not estimates from their owners. Wider factors for risk 4, risk 1 or risk 8 work would lower the results.
+- Durations are sampled independently. Midterms and finals (risk 8) affect everyone at once, which would widen the spread.
 - People are not modelled. A member assigned to two packages at the same time is treated as available for both.
 - Risk events from the register are not simulated separately; they are covered only by the pessimistic factor.
 - It simulates the baseline plan, not progress to date. It needs actual dates and remaining durations per work package to forecast from today.

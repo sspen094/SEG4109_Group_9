@@ -3,19 +3,21 @@
 build_trfd_risks.py - SEG4105 Group 9 term project, Phase 2
 Builds the TRFD Risk Analysis Portfolio in OpenProject through its REST API v3:
 
-  * Risk breakdown structure: 4 category parents (R1-R4) with the risks as children
-  * Risk register with response matrix: each risk has Probability, Impact, Severity,
-    Response strategy, Trigger, Contingency plan and an owner (Assignee)
+  * Risk breakdown structure: 5 categories, their 12 sub-categories, and the 15 risks
+    as children of their sub-category
+  * Risk register with response matrix: each risk has Probability and Impact (1-5),
+    Severity, Response strategy, Trigger, Contingency plan and an owner (Assignee)
   * "relates" links from each risk to the WBS work packages it threatens
   * Three saved views: Risk register, Risk breakdown structure, Risk severity
-  * TRFD_risk_register.csv and TRFD_risk_matrix.csv (severity matrix) for the report
+  * TRFD_risk_register.csv and TRFD_risk_matrix.csv (5 x 5 severity matrix) for the report
 
 Needs build_trfd_wbs.py in the same folder (shared API client and team list) and
 this one-time admin setup in OpenProject:
   1. Work package type "Risk"
-  2. Work package custom fields (For all projects): Probability, Impact, Severity
-     (lists: Low, Medium, High), Response strategy (list: Avoid, Mitigate, Transfer,
-     Accept), Trigger (text), Contingency plan (long text)
+  2. Work package custom fields (For all projects): Probability, Impact (lists: 1, 2, 3,
+     4, 5), Severity (list: Critical, High, Medium, Low), Response strategy (list: Avoid,
+     Mitigate, Transfer, Accept, Avoid / Mitigate, Mitigate / Accept), Trigger (text),
+     Contingency plan (long text)
   3. The 6 fields added to the Risk type's form configuration
   4. Risk enabled in the TRFD project (Project settings > Work package types)
 
@@ -38,232 +40,238 @@ except ImportError:
     sys.exit("build_trfd_risks.py needs build_trfd_wbs.py in the same folder.")
 
 # ---------------------------------------------------------------------------
-# 1. Risk data. Phase 1 risks keep their Phase 1 probability and impact ratings.
+# 1. Risk data, from the final Phase 2 risk register and response matrix, risk breakdown
+#    structure and severity matrix. Risks 1-4 are the four Phase 1 risks.
 # ---------------------------------------------------------------------------
 
-LEVEL = {"Low": 1, "Medium": 2, "High": 3}
+SCALE = {1: "Very Low", 2: "Low", 3: "Medium", 4: "High", 5: "Very High"}  # probability, impact
+SEVERITIES = ("Critical", "High", "Medium", "Low")
+STRATEGIES = ("Avoid", "Mitigate", "Transfer", "Accept", "Avoid / Mitigate", "Mitigate / Accept")
+PHASE1_RISKS = (1, 2, 3, 4)
 
-CATEGORIES = [
-    ("R1", "Technical risks", "Data quality, models, pipeline and integration."),
-    ("R2", "External risks", "Source platforms and third-party services outside the team's control."),
-    ("R3", "Organizational risks", "Team capacity and skills."),
-    ("R4", "Project management risks", "Schedule and scope control."),
+# Risk breakdown structure: category, its sub-categories, and the risk sources under each.
+RBS = [
+    ("Technical", [
+        ("Performance & Quality", ["Accessibility non-conformance",
+                                   "Dashboard load time under large data volume"]),
+        ("Requirements & Scope", ["Ambiguous acceptance criteria / Scope creep"]),
+        ("Technology & Architecture", ["Unproven sentiment / NLP model accuracy",
+                                       "Complex component integration (pipeline)"]),
+        ("Tagging & Data Resolution", ["GTFS feed mismatch / Colloquial route resolution"]),
+    ]),
+    ("External", [
+        ("API & Third-Party Access", ["API access denial or revocation (Reddit, Google)",
+                                      "Rate limits, quotas, or breaking changes"]),
+        ("Data Compliance & ToS", ["Violation of platform Terms of Service"]),
+    ]),
+    ("Data & Privacy", [
+        ("Data Quality", ["Sample dataset representativeness / label noise"]),
+        ("Privacy & PII", ["PII leakage in unstructured body text"]),
+    ]),
+    ("Project Management", [
+        ("Schedule & Resourcing", ["Fixed academic milestone slippage",
+                                   "Team member availability / skill gaps"]),
+        ("Documentation & Acceptance", ["Incomplete final report or demo artifacts"]),
+    ]),
+    ("Operational", [
+        ("User Trust & Adoption", ["Alert fatigue / Low trust in automated scores"]),
+        ("Operational Sustainability", ["Free-tier operational limits"]),
+    ]),
 ]
+CATEGORY_OF = {sub: cat for cat, subs in RBS for sub, _ in subs}
 
-# (code, name, source, probability, impact, response strategy, owner, risk statement,
-#  response actions, trigger, contingency plan, affected WBS codes)
+# (number, name, RBS sub-category, probability 1-5, impact 1-5, response strategy, owner,
+#  description, response, trigger, contingency plan, affected WBS codes)
 RISKS = [
-    ("R1.1", "Misinterpretation of sarcasm and slang", "Phase 1 risk 1", "High", "Medium",
-     "Mitigate", "liam",
-     "Sarcastic or slang posts (e.g. \"Thank you LRT for being 30 minutes late!\") are scored as "
-     "positive, corrupting the dashboard's sentiment data.",
-     "Add sarcasm and transit-slang examples to the classifier, flag low-confidence items, and let "
-     "staff override scores (TR5).",
-     "Sarcastic items in the validation set score below 80% agreement, or staff override more than "
-     "10% of scores in a week.",
-     "Route items below the confidence threshold to manual review and show sentiment with "
-     "confidence bands on the dashboard.",
-     ["1.6.3", "1.6.5"]),
-    ("R1.2", "Feedback misattribution", "Phase 1 risk 2", "Medium", "High", "Mitigate", "sam",
-     "Vague complaints (\"the bus at the downtown station\") are tagged to the wrong route or stop, "
-     "or not resolved, distorting the hotspot map.",
-     "GTFS alias dictionary for colloquial names, a confidence threshold, and unresolved items "
-     "queued for manual tagging instead of guessed (TR4).",
-     "Fewer than 70% of items resolve automatically, or a weekly spot check finds more than 5% "
-     "tagged to the wrong route or stop.",
-     "Report the affected items at route level only and grow the alias dictionary from the manual "
-     "tagging queue.",
+    (1, "NLP misreads sarcasm", "Technology & Architecture", 5, 3, "Mitigate", "ali",
+     "Sentiment engine misreads sarcasm/slang, corrupting trend charts",
+     "Mitigate: Build 500-item validation set",
+     "Agreement drops below 80% on validation set",
+     "Flag low-confidence items for manual review. Adjust model before demo.",
+     ["1.6.2", "1.6.3", "1.6.5"]),
+    (2, "Feedback misattribution", "Tagging & Data Resolution", 3, 5, "Mitigate", "ali",
+     "Vague feedback is misattributed to wrong route/stop/issue",
+     "Mitigate: GTFS confidence threshold",
+     "Auto-resolution drops below 70%",
+     "Manual tagging queue. Filter dashboard by source. document unresolved items.",
      ["1.7.1", "1.7.2", "1.7.4"]),
-    ("R1.3", "Public data privacy and PII leaks", "Phase 1 risk 3", "Medium", "High", "Mitigate",
-     "ali",
-     "Names, phone numbers or driver details in post text reach the dashboard, breaching privacy "
-     "expectations for a public-sector tool.",
-     "Strip handles, names and contact details before storage, keep only text, timestamp and source "
-     "(TR9), and audit a sample of stored records every week.",
-     "An audit sample or a staff member finds personal information in a stored record.",
-     "Pause collection, purge the affected records, fix the scrubber and re-run it over all stored "
-     "data.",
+    (3, "PII data leak", "Privacy & PII", 3, 5, "Mitigate", "sam",
+     "PII in body text leaks to dashboard despite username removal",
+     "Mitigate: PII scrub before storage",
+     "PII detected in staging or sample data",
+     "Purge and re-scrub affected data. Restrict dashboard access immediately.",
      ["1.5.6"]),
-    ("R1.4", "Sentiment accuracy below the 80% target", "Identified in Phase 2", "Medium", "High",
-     "Mitigate", "ali",
-     "The classifier does not reach 80% agreement with the 500-item validation set, failing "
-     "acceptance criterion 2.",
-     "Run a baseline in the first week of construction, compare at least two models, and tune on "
-     "the misclassified items.",
-     "The baseline scores below 70%, or the validation run (1.6.5) scores below 80%.",
-     "Switch to a larger pre-trained open-source model and report the achieved accuracy with a gap "
-     "analysis in the final report.",
-     ["1.6.2", "1.6.5"]),
-    ("R1.5", "Nightly pipeline fails unattended runs", "Identified in Phase 2", "Medium", "Medium",
-     "Mitigate", "ali",
-     "The nightly collection and scoring cycle fails or runs past 06:00, so five consecutive "
-     "unattended cycles (acceptance criterion 1) are not achieved.",
-     "Retries with back-off, run logs and failure alerts; start the five-cycle run right after M4 "
-     "so there is time for a second attempt.",
-     "A nightly run fails or finishes after 06:00.",
-     "Fix the cause and restart the five-day window, using the slack between 1.9.5 and M5.",
-     ["1.5.7", "1.9.5"]),
-    ("R1.6", "Late component integration problems", "Identified in Phase 2", "Medium", "Medium",
-     "Mitigate", "sam",
-     "The pipeline, tagging module and dashboard are built in parallel and do not fit together "
-     "when integrated.",
-     "Agree the data model and API specification before construction (1.4.2, 1.4.5) and integrate "
-     "a thin end-to-end slice early.",
-     "An interface change is needed after M3, or integration (1.8.8) is not finished by "
-     "November 26.",
-     "Freeze the interfaces, drop non-essential dashboard features and demonstrate on sample data.",
-     ["1.4.5", "1.8.8"]),
-    ("R2.1", "API rate limiting and breaking changes", "Phase 1 risk 4", "High", "High", "Mitigate",
-     "aryan",
-     "Reddit requires approval before API use, Google Maps returns at most five reviews per place "
-     "and Google Play reviews are developer-only; access could be denied, limited or changed "
-     "mid-project, blocking collection.",
-     "Request access early (1.3.3), stay within published rate limits, cache responses, and keep "
-     "every connector behind the common record format.",
-     "No Reddit approval by M3 (November 5), repeated HTTP 429 responses, or an API change breaks "
-     "a connector.",
-     "Demonstrate that source on the team-curated anonymized sample dataset (scope exclusion 10).",
+    (4, "API access denied/limited", "API & Third-Party Access", 5, 5, "Mitigate / Accept", "ali",
+     "API access denied, limited, or changed mid-project",
+     "Mitigate: Apply early; Accept: Use sample data",
+     "API denial, limit change, or access delay",
+     "Demonstrate affected source on curated anonymized sample dataset",
      ["1.3.3", "1.5.1", "1.5.2", "1.5.3"]),
-    ("R2.2", "Free-tier service limits exceeded", "Identified in Phase 2", "Low", "Medium", "Accept",
-     "ali",
-     "Storage, compute or API quotas on free-tier services run out, stopping collection or slowing "
-     "the dashboard (TR12).",
-     "Accepted: expected data volumes are small. Usage is checked weekly.",
-     "Any quota passes 80% of its limit.",
-     "Shorten the history window, archive old records, or move the component to another free-tier "
-     "provider.",
-     ["1.5.7", "1.9.4"]),
-    ("R3.1", "Team member availability during midterms and finals", "Identified in Phase 2", "High",
-     "Medium", "Mitigate", "aryan",
-     "Members have less than the planned 6 hours a week during midterms and finals, delaying "
-     "work packages.",
-     "Every activity has a second Responsible member in the RACI; weekly check-ins; buffer days "
-     "before each milestone.",
-     "A member reports less than 4 hours available in a week, or a work package slips more than "
-     "2 working days.",
-     "Reassign the work package to the second Responsible member and move low-priority work after M5.",
-     ["1.8.8", "1.10.1"]),
-    ("R3.2", "Skills gap in NLP and map visualization", "Identified in Phase 2", "Medium", "Low",
-     "Mitigate", "liam",
-     "Limited team experience with sentiment models and mapping libraries slows the sentiment "
-     "engine and the hotspot map.",
-     "Short technical spikes at the start of construction, pair programming, and well-documented "
-     "libraries.",
-     "A spike takes more than twice its estimate.",
-     "Use a simpler pre-trained model, or a route-level chart instead of a map layer.",
-     ["1.6.2", "1.8.2"]),
-    ("R4.1", "Schedule slippage against the baseline", "Identified in Phase 2", "High", "High",
-     "Mitigate", "aryan",
-     "Planning deliverables are behind the baseline (the WBS planned for October 13-19 was built "
-     "on November 7), compressing construction before the fixed December 5 deadline.",
-     "Track progress weekly against the baseline, fast-track work packages that can run in "
-     "parallel, and protect the critical path.",
-     "A milestone is missed by more than 2 working days, or a critical-path work package slips.",
-     "Reduce to the must-have acceptance criteria (scope section 8) and demonstrate unfinished "
-     "sources on sample data.",
-     ["1.2.4", "1.10.1"]),
-    ("R4.2", "Scope creep", "Identified in Phase 2", "Medium", "Medium", "Avoid", "sam",
-     "Features outside the scope statement (French support, real-time collection, a mobile app, "
-     "CRM integration) are added during construction.",
-     "Hold to the scope statement's limits and exclusions; any new request goes through a change "
-     "request reviewed with the instructor as sponsor.",
-     "A feature not listed in scope section 4 is requested or started.",
-     "Record it on a future-phase list and defer it.",
+    (5, "GTFS feed changes", "Tagging & Data Resolution", 3, 5, "Mitigate", "ali",
+     "GTFS/colloquial route resolution fails or feed changes",
+     "Mitigate: Pin GTFS version",
+     "GTFS schema change or resolution rate drops",
+     "Use last known good GTFS feed. Manual mapping table for demo.",
+     []),
+    (6, "Free-tier quota limits", "Operational Sustainability", 3, 3, "Mitigate", "aryan",
+     "Free-tier quotas or operational limits block nightly collection",
+     "Mitigate: Monitor quotas; cache data",
+     "Quota warning or collection failure",
+     "Use cached/backfilled data for demo. Reduce nonessential processing.",
+     ["1.5.7", "1.9.4", "1.9.5"]),
+    (7, "Dashboard slow (>3s)", "Performance & Quality", 3, 3, "Mitigate", "liam",
+     "Dashboard exceeds 3-second load target with 12 months of data",
+     "Mitigate: Precompute aggregates",
+     "Page load exceeds 3 seconds",
+     "Default to shorter date range. Optimize queries before milestone.",
+     []),
+    (8, "Schedule slip / Availability", "Schedule & Resourcing", 5, 3, "Mitigate / Accept", "aryan",
+     "Team availability or schedule slip threatens fixed milestones",
+     "Mitigate: Weekly stand-ups; Accept: Absorb hours",
+     "Missed milestone or member unavailable",
+     "Rebalance tasks. Defer non-acceptance extras. Escalate to instructor.",
+     ["1.2.4", "1.6.2", "1.8.2", "1.8.8", "1.10.1"]),
+    (9, "Scope creep", "Requirements & Scope", 3, 3, "Avoid / Mitigate", "aryan",
+     "Scope creep: French support, mobile app, CRM, real-time collection",
+     "Avoid: Freeze scope baseline",
+     "New feature request or \"while we're at it\" change",
+     "Log as future phase. Do not commit without scope review.",
      ["1.3.1"]),
+    (10, "WCAG accessibility fails", "Performance & Quality", 3, 3, "Mitigate", "liam",
+     "Interface fails WCAG 2.1 Level AA requirements",
+     "Mitigate: Run automated axe checks",
+     "Accessibility audit failure",
+     "Fix blockers before demo. Document known exceptions if unavoidable.",
+     []),
+    (11, "ToS violation", "Data Compliance & ToS", 3, 5, "Avoid / Mitigate", "sam",
+     "Collection violates platform ToS or rate limits",
+     "Avoid: Use official APIs only",
+     "ToS ambiguity or platform warning",
+     "Stop collection for that source. Use sample data. Document decision.",
+     []),
+    (12, "Alert fatigue", "User Trust & Adoption", 3, 3, "Mitigate", "liam",
+     "Alert false positives cause alert fatigue and reduce staff trust",
+     "Mitigate: Tune thresholds",
+     "Staff report alert noise",
+     "Raise threshold. Switch to daily digest. Explain alert logic.",
+     []),
+    (13, "Integration failure", "Technology & Architecture", 3, 5, "Mitigate", "sam",
+     "Integration failure across collection \u2192 sentiment \u2192 tagging \u2192 dashboard",
+     "Mitigate: Integration tests at milestones",
+     "Integration test fails or data shape mismatch",
+     "Isolate adapter layer. Fix before next milestone. Use static fixtures.",
+     ["1.4.5", "1.8.8"]),
+    (14, "Incomplete documentation", "Documentation & Acceptance", 3, 3, "Mitigate", "ali",
+     "Documentation or final demonstration is incomplete",
+     "Mitigate: Assign documentation owner",
+     "Documentation behind schedule",
+     "Prioritize acceptance artifacts and final report. Trim nonessential extras.",
+     []),
+    (15, "Poor sample data", "Data Quality", 3, 3, "Mitigate", "aryan",
+     "Sample dataset fallback is not representative or poorly disclosed",
+     "Mitigate: Curate sample with known labels",
+     "API access denied. Sample needed for demo",
+     "Clearly disclose sample limitations in final report and demo.",
+     []),
 ]
 
 FIELDS = ["Probability", "Impact", "Severity", "Response strategy", "Trigger", "Contingency plan"]
 
 
-def score(r):
-    return LEVEL[r["probability"]] * LEVEL[r["impact"]]
-
-
 def severity(s):
-    return "High" if s >= 6 else "Medium" if s >= 3 else "Low"
+    """Severity matrix legend: 15-25 Critical, 10-14 High, 5-9 Medium, 1-4 Low."""
+    return "Critical" if s >= 15 else "High" if s >= 10 else "Medium" if s >= 5 else "Low"
 
 
 def build_risks():
     risks = []
-    cats = {c[0] for c in CATEGORIES}
-    for (code, name, source, p, i, strategy, owner, statement, actions, trigger, contingency,
+    for (no, name, sub, p, i, strategy, owner, description, response, trigger, contingency,
          wbs) in RISKS:
-        assert code.split(".")[0] in cats, code
-        assert p in LEVEL and i in LEVEL and owner in TEAM, code
-        assert strategy in ("Avoid", "Mitigate", "Transfer", "Accept"), code
-        r = dict(code=code, name=name, source=source, probability=p, impact=i, strategy=strategy,
-                 owner=owner, statement=statement, actions=actions, trigger=trigger,
-                 contingency=contingency, wbs=wbs, category=code.split(".")[0])
-        r["score"] = score(r)
-        r["severity"] = severity(r["score"])
-        risks.append(r)
+        assert no == len(risks) + 1, no
+        assert sub in CATEGORY_OF and p in SCALE and i in SCALE and owner in TEAM, no
+        assert strategy in STRATEGIES, no
+        risks.append(dict(no=no, code=f"Risk {no}", name=name, category=CATEGORY_OF[sub],
+                          subcategory=sub, probability=p, impact=i, score=p * i,
+                          severity=severity(p * i), strategy=strategy, owner=owner,
+                          description=description, response=response, trigger=trigger,
+                          contingency=contingency, wbs=wbs))
     return risks
 
 
 def risk_text(r):
-    return "\n".join([
-        f"**{r['code']} {r['name']}** ({r['source']})", "",
-        f"**Risk:** {r['statement']}", "",
-        f"* Probability: {r['probability']}; Impact: {r['impact']}; "
-        f"score {r['score']} of 9, severity {r['severity']}",
-        f"* Response strategy: {r['strategy']}. {r['actions']}",
+    lines = [
+        f"**{r['code']}: {r['name']}** ({r['category']} / {r['subcategory']})", "",
+        f"**Risk:** {r['description']}", "",
+        f"* Probability: {r['probability']} of 5; Impact: {r['impact']} of 5; "
+        f"score {r['score']} of 25, severity {r['severity']}",
+        f"* Response strategy: {r['strategy']}",
+        f"* Response: {r['response']}",
         f"* Trigger: {r['trigger']}",
         f"* Contingency plan: {r['contingency']}",
         f"* Risk owner: {person(r['owner'])}",
-        f"* Affects WBS: {', '.join(r['wbs'])}",
-    ])
+    ]
+    if r["wbs"]:
+        lines.append(f"* Affects WBS: {', '.join(r['wbs'])}")
+    return "\n".join(lines)
+
+
+def label(n):
+    return f"{n} ({SCALE[n]})"
 
 
 def matrix(risks):
-    grid = {(p, i): [] for p in LEVEL for i in LEVEL}
+    grid = {(p, i): [] for p in SCALE for i in SCALE}
     for r in risks:
-        grid[(r["probability"], r["impact"])].append(r["code"])
+        grid[(r["probability"], r["impact"])].append(str(r["no"]))
     return grid
 
 
 def write_csvs(risks, folder):
-    cat_name = {c[0]: c[1] for c in CATEGORIES}
     reg = os.path.join(folder, "TRFD_risk_register.csv")
     with open(reg, "w", newline="", encoding="utf-8-sig") as f:
         w = csv.writer(f)
-        w.writerow(["Risk ID", "RBS category", "Risk", "Source", "Risk statement", "Probability",
-                    "Impact", "Score (P x I)", "Severity", "Response strategy", "Response actions",
-                    "Trigger", "Contingency plan", "Risk owner", "Affected WBS"])
+        w.writerow(["Risk ID", "RBS category", "Risk", "Risk description", "Probability (1-5)",
+                    "Impact (1-5)", "Score (P x I)", "Severity", "Response strategy",
+                    "Response actions", "Trigger", "Contingency plan", "Risk owner", "Affected WBS"])
         for r in risks:
-            w.writerow([r["code"], f"{r['category']} {cat_name[r['category']]}", r["name"], r["source"],
-                        r["statement"], r["probability"], r["impact"], r["score"], r["severity"],
-                        r["strategy"], r["actions"], r["trigger"], r["contingency"],
+            w.writerow([r["no"], f"{r['category']} / {r['subcategory']}", r["name"],
+                        r["description"], r["probability"], r["impact"], r["score"], r["severity"],
+                        r["strategy"], r["response"], r["trigger"], r["contingency"],
                         person(r["owner"]), ", ".join(r["wbs"])])
     mat = os.path.join(folder, "TRFD_risk_matrix.csv")
     grid = matrix(risks)
+    levels = sorted(SCALE)
     with open(mat, "w", newline="", encoding="utf-8-sig") as f:
         w = csv.writer(f)
-        w.writerow(["Probability \\ Impact", "Low", "Medium", "High"])
-        for p in ("High", "Medium", "Low"):
-            w.writerow([p] + [", ".join(grid[(p, i)]) for i in ("Low", "Medium", "High")])
+        w.writerow(["Likelihood \\ Impact"] + [label(i) for i in levels])
+        for p in reversed(levels):
+            w.writerow([label(p)] + [", ".join(grid[(p, i)]) for i in levels])
     return reg, mat
 
 
 def print_summary(risks):
     print("\nRisk breakdown structure and register")
-    for code, name, _ in CATEGORIES:
-        print(f"  {code}  {name}")
-        for r in risks:
-            if r["category"] == code:
-                print(f"    {r['code']:<5} {r['name'][:46]:<46} P={r['probability']:<6} "
-                      f"I={r['impact']:<6} {r['score']}/9 {r['severity']:<6} {r['strategy']:<8} "
-                      f"{TEAM[r['owner']][0]}")
+    for cat, subs in RBS:
+        print(f"  {cat}")
+        for sub, _ in subs:
+            print(f"    {sub}")
+            for r in risks:
+                if r["subcategory"] == sub:
+                    print(f"      {r['code']:<8} {r['name'][:30]:<30} P={r['probability']} "
+                          f"I={r['impact']} {r['score']:>2}/25 {r['severity']:<8} "
+                          f"{r['strategy']:<17} {TEAM[r['owner']][0]}")
     grid = matrix(risks)
-    cell = 22
-    print("\nRisk severity matrix (rows: probability, columns: impact)")
-    print(" " * 10 + "".join(f"{i:<{cell}}" for i in ("Low", "Medium", "High")))
-    for p in ("High", "Medium", "Low"):
-        print(f"  {p:<8}" + "".join(f"{(', '.join(grid[(p, i)]) or '-'):<{cell}}"
-                                     for i in ("Low", "Medium", "High")))
-    counts = {s: sum(r["severity"] == s for r in risks) for s in ("High", "Medium", "Low")}
-    print(f"\n{len(risks)} risks in {len(CATEGORIES)} categories: "
+    levels = sorted(SCALE)
+    cell = 25
+    print("\nRisk severity matrix (rows: likelihood, columns: impact)")
+    print(" " * 17 + "".join(f"{label(i):<{cell}}" for i in levels))
+    for p in reversed(levels):
+        print(f"  {label(p):<15}" + "".join(f"{(', '.join(grid[(p, i)]) or '-'):<{cell}}"
+                                            for i in levels))
+    counts = {s: sum(r["severity"] == s for r in risks) for s in SEVERITIES}
+    print(f"\n{len(risks)} risks in {len(RBS)} categories: "
           + ", ".join(f"{n} {s}" for s, n in counts.items())
-          + f"  ({sum(r['source'].startswith('Phase 1') for r in risks)} from Phase 1)")
+          + f"  ({sum(r['no'] in PHASE1_RISKS for r in risks)} from Phase 1)")
 
 
 # ---------------------------------------------------------------------------
@@ -275,8 +283,9 @@ def setup_help(url, problem):
     return (f"\n{problem}\n\nOne-time setup (as admin):\n"
             "  1. Administration > Work packages > Types > + Type: name it Risk, save.\n"
             "  2. Administration > Custom fields > Work packages > + New custom field, each with\n"
-            "     'For all projects' ticked: Probability, Impact, Severity (List: Low, Medium, High),\n"
-            "     Response strategy (List: Avoid, Mitigate, Transfer, Accept), Trigger (Text),\n"
+            "     'For all projects' ticked: Probability and Impact (List: 1, 2, 3, 4, 5),\n"
+            "     Severity (List: Critical, High, Medium, Low), Response strategy (List: Avoid,\n"
+            "     Mitigate, Transfer, Accept, Avoid / Mitigate, Mitigate / Accept), Trigger (Text),\n"
             "     Contingency plan (Long text). List values go in each field's Items tab.\n"
             "  3. Types > Risk > Form configuration: drag the 6 fields from Inactive into a group, save.\n"
             f"  4. {url}/projects/{PROJECT_IDENT}/settings/types: tick Risk, save.\n"
@@ -313,8 +322,9 @@ def find_setup(op, url):
         sys.exit(setup_help(url, "These fields are not on the Risk type's form yet: "
                             + ", ".join(missing) + " (step 3)."))
     found = {f: fields[f.lower()] for f in FIELDS}
-    needed = {"Probability": LEVEL, "Impact": LEVEL, "Severity": LEVEL,
-              "Response strategy": ("Avoid", "Mitigate", "Transfer", "Accept")}
+    levels = [str(n) for n in SCALE]
+    needed = {"Probability": levels, "Impact": levels, "Severity": SEVERITIES,
+              "Response strategy": STRATEGIES}
     for f, values in needed.items():
         absent = [v for v in values if v.lower() not in found[f]["options"]]
         if absent:
@@ -379,31 +389,39 @@ def create_risks(op, project, risk_type, fields, users, risks):
     path = f"/api/v3/projects/{project['id']}/work_packages?notify=false"
     type_link = {"href": href(risk_type)}
     ids = {}
-    for code, name, desc in CATEGORIES:
-        wp = op.post(path, {"subject": f"{code} {name}", "scheduleManually": True,
-                            "description": {"format": "markdown",
-                                            "raw": f"**{code} {name}** (risk breakdown structure "
-                                                   f"category)\n\n{desc}"},
-                            "_links": {"type": type_link}}, note=f"{code} {name}")
-        ids[code] = wp["id"]
-        for r in [r for r in risks if r["category"] == code]:
-            body = {"subject": f"{r['code']} {r['name']}", "scheduleManually": True,
-                    "description": {"format": "markdown", "raw": risk_text(r)}}
-            links = {"type": type_link, "parent": {"href": f"/api/v3/work_packages/{ids[code]}"}}
-            if r["owner"] in users:
-                links["assignee"] = {"href": users[r["owner"]]}
-            field_value(body, links, fields["Probability"], r["probability"])
-            field_value(body, links, fields["Impact"], r["impact"])
-            field_value(body, links, fields["Severity"], r["severity"])
-            field_value(body, links, fields["Response strategy"], r["strategy"])
-            field_value(body, links, fields["Trigger"], r["trigger"])
-            field_value(body, links, fields["Contingency plan"], r["contingency"])
-            body["_links"] = links
-            try:
-                wp = op.post(path, body, note=f"{r['code']} {r['name']}"[:60])
-            except ApiError as e:
-                sys.exit(f"\nCould not create {r['code']}: {e.detail()}")
-            ids[r["code"]] = wp["id"]
+
+    def rbs_node(subject, raw, parent=None):
+        links = {"type": type_link}
+        if parent:
+            links["parent"] = {"href": f"/api/v3/work_packages/{parent}"}
+        return op.post(path, {"subject": subject, "scheduleManually": True,
+                              "description": {"format": "markdown", "raw": raw},
+                              "_links": links}, note=subject)["id"]
+
+    for cat, subs in RBS:
+        cat_id = rbs_node(cat, f"**{cat}** (risk breakdown structure category)\n\nSub-categories: "
+                          + ", ".join(sub for sub, _ in subs) + ".")
+        for sub, sources in subs:
+            sub_id = rbs_node(sub, f"**{cat} / {sub}** (risk breakdown structure sub-category)"
+                              "\n\nRisk sources: " + "; ".join(sources) + ".", cat_id)
+            for r in [r for r in risks if r["subcategory"] == sub]:
+                body = {"subject": f"{r['code']}: {r['name']}", "scheduleManually": True,
+                        "description": {"format": "markdown", "raw": risk_text(r)}}
+                links = {"type": type_link, "parent": {"href": f"/api/v3/work_packages/{sub_id}"}}
+                if r["owner"] in users:
+                    links["assignee"] = {"href": users[r["owner"]]}
+                field_value(body, links, fields["Probability"], str(r["probability"]))
+                field_value(body, links, fields["Impact"], str(r["impact"]))
+                field_value(body, links, fields["Severity"], r["severity"])
+                field_value(body, links, fields["Response strategy"], r["strategy"])
+                field_value(body, links, fields["Trigger"], r["trigger"])
+                field_value(body, links, fields["Contingency plan"], r["contingency"])
+                body["_links"] = links
+                try:
+                    wp = op.post(path, body, note=f"{r['code']}: {r['name']}"[:60])
+                except ApiError as e:
+                    sys.exit(f"\nCould not create {r['code']}: {e.detail()}")
+                ids[r["code"]] = wp["id"]
     return ids
 
 

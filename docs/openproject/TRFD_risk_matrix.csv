@@ -1,4 +1,6 @@
-﻿Probability \ Impact,Low,Medium,High
-High,,"R1.1, R3.1","R2.1, R4.1"
-Medium,R3.2,"R1.5, R1.6, R4.2","R1.2, R1.3, R1.4"
-Low,,R2.2,
+﻿Likelihood \ Impact,1 (Very Low),2 (Low),3 (Medium),4 (High),5 (Very High)
+5 (Very High),,,"1, 8",,4
+4 (High),,,,,
+3 (Medium),,,"6, 7, 9, 10, 12, 14, 15",,"2, 3, 5, 11, 13"
+2 (Low),,,,,
+1 (Very Low),,,,,

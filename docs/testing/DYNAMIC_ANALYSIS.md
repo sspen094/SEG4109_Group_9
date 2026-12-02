@@ -55,7 +55,7 @@ cd packages\ingestion; node --test --experimental-test-coverage --test-coverage-
 | `trfd/tagging.py` | 57 | 0 | 100% | |
 | **Total** | **914** | **125** | **86%** | |
 
-`scheduler.py` is the weak spot: acceptance criterion 1 and R1.5 depend on it. Its main path was run by hand for this report (section 4.2); the retries were not.
+`scheduler.py` is the weak spot: acceptance criterion 1 and risk 6 depend on it. Its main path was run by hand for this report (section 4.2); the retries were not.
 
 ### 3.2 Node.js coverage
 
@@ -160,7 +160,7 @@ All five are fixed (pull request #10). D1, D4 and D5 have automated tests that f
 
 | ID | Severity | Defect | Fix |
 | :--- | :--- | :--- | :--- |
-| D1 | High (TR9, R1.3) | Usernames inside Reddit profile links are stored. Found while fixing: a username with an escaped underscore (`u/name\_x`, as Reddit text can contain) was only partly removed | `pipeline.scrub_pii` also replaces Reddit profile links, and the handle rule allows an escaped underscore |
+| D1 | High (TR9, risk 3) | Usernames inside Reddit profile links are stored. Found while fixing: a username with an escaped underscore (`u/name\_x`, as Reddit text can contain) was only partly removed | `pipeline.scrub_pii` also replaces Reddit profile links, and the handle rule allows an escaped underscore |
 | D2 | Medium (TR5, TR11) | On the retagging page the four fields run off the card and 335 pixels off the right side of a 1366-pixel screen (425 on a phone), because the route list has long names | `static/app.css`: the fields take the width of the card |
 | D3 | Low (TR11) | On a phone the feedback page scrolls 428 pixels sideways into empty space | `static/app.css`: hidden labels stay inside their table |
 | D4 | Medium (TR11) | On a phone the run log on the admin page cannot be scrolled with the keyboard (axe `scrollable-region-focusable`, serious) | `admin.html`: the table is a labelled region with a tab stop. The override history in `item.html` gets the same |
@@ -181,13 +181,13 @@ All five are fixed (pull request #10). D1, D4 and D5 have automated tests that f
 | Pipeline cycle on 8,760 new records | 0.56 s | 0.59 s |
 | Access by role, hostile input, tagging share | Section 5 | Same results |
 
-Stored data: the 29 items in the database on the machine used for this report were checked with the new scrubber and none needs to change. A database with live Reddit data would need the new scrubber run over its stored items (R1.3 contingency).
+Stored data: the 29 items in the database on the machine used for this report were checked with the new scrubber and none needs to change. A database with live Reddit data would need the new scrubber run over its stored items (risk 3 contingency).
 
 ## 8. Not verified, and decisions for the group
 
 1. **Criterion 1, five consecutive daily cycles.** The run log on the machine used for this report has no scheduled night run. The last five nights that end by Dec 5 are Dec 1 to Dec 5 (02:00 each), so the scheduler must be running by the evening of Nov 30, on a machine that stays on. Starting on Nov 29 leaves one spare night.
 2. **TR3, 80% agreement.** Waiting for the labelled set.
-3. **Names in post text.** TR9 lists usernames, handles and contact details; the risk assessment (R1.3) also lists names. The scrubber does not detect names. Either accept this and say so, or add a rule.
+3. **Names in post text.** TR9 lists usernames, handles and contact details; the risk assessment (risk 3) also lists names. The scrubber does not detect names. Either accept this and say so, or add a rule.
 4. **Coverage of `scheduler.py` (47% after the fixes)** and of `google-maps.js` (none): add tests if time allows.
 5. **Docker image: done.** `ap046/trfd-dashboard:2.1` (also `latest`) was built from `d11624e` on Nov 29 and includes these fixes. The published files match the repository. The container started, answered sign-in, the dashboard and the API, and ran a full cycle with live App Store reviews (34 fetched, 10 from the last 12 months stored).
 6. **App Store feed.** For a few minutes on Nov 29 Apple returned an empty feed, and collection reported 0 reviews without an error. Reviews collected earlier stay in the staging file. On a new container, run the collection again if the App Store shows sample data.

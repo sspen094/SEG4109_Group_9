@@ -7,10 +7,10 @@ Scripts that build our Transit Rider Feedback Dashboard (TRFD) plan in OpenProje
 | File | What it is |
 |---|---|
 | `build_trfd_wbs.py` | Builds the **work breakdown structure** in OpenProject: 10 deliverables (1.1–1.10), 55 work packages, milestones M1–M6 on the Phase 1 dates, 97 finish-to-start dependencies, R/A from our Phase 1 RACI, saved WBS and Gantt views. |
-| `build_trfd_risks.py` | Builds the **risk analysis portfolio**: risk breakdown structure (R1–R4), risk register with response matrix (12 risks: the 4 from Phase 1 + 8 new), links to affected WBS items, 3 saved views. Needs a one-time admin setup (below). |
+| `build_trfd_risks.py` | Builds the **risk analysis portfolio**: risk breakdown structure (5 categories, 12 sub-categories), risk register with response matrix (15 risks: 4 from Phase 1 + 11 new), links to affected WBS items, 3 saved views. Needs a one-time admin setup (below). |
 | `TRFD_WBS.csv` | WBS dictionary (codes, dates, durations, hours, R/A, predecessors) – for the report. |
 | `TRFD_risk_register.csv` | Risk register with response matrix – for the report. |
-| `TRFD_risk_matrix.csv` | Risk severity matrix (probability × impact) – for the report. |
+| `TRFD_risk_matrix.csv` | Risk severity matrix (5 × 5, likelihood × impact) – for the report. |
 | `wbs_build_log.txt` | Output of the WBS script on Aryan's OpenProject 17.9.1: every API request it sent, ending with "All 71 work packages match the planned dates". |
 
 **Status:** the WBS was built in OpenProject 17.9.1 on Nov 7, 2026. The risk script was tested but not run on a real OpenProject instance.
@@ -45,10 +45,10 @@ The API can't create work package types or custom fields, so these are done by h
 
    | Name | Format | Items |
    |---|---|---|
-   | Probability | List | Low, Medium, High |
-   | Impact | List | Low, Medium, High |
-   | Severity | List | Low, Medium, High |
-   | Response strategy | List | Avoid, Mitigate, Transfer, Accept |
+   | Probability | List | 1, 2, 3, 4, 5 |
+   | Impact | List | 1, 2, 3, 4, 5 |
+   | Severity | List | Critical, High, Medium, Low |
+   | Response strategy | List | Avoid, Mitigate, Transfer, Accept, Avoid / Mitigate, Mitigate / Accept |
    | Trigger | Text | – |
    | Contingency plan | Long text | – |
 3. **Put the fields on the form:** Types → Risk → **Form** tab. Drag the 6 fields from **Inactive attributes** into an existing group (e.g. under Accountable in *People*). Creating new groups is an Enterprise feature – not needed. Save.
