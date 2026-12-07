@@ -1,206 +1,206 @@
-{% extends "base.html" %}
-{% block title %}Overview{% endblock %}
-{% block head %}
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" integrity="sha384-c6Rcwz4e4CITMbu/NBmnNS8yN2sC3cUElMEMfP3vqqKFp7GOYaaBBCqmaWBjmkjb" crossorigin="anonymous">
-{% endblock %}
-{% block content %}
-{% set total = summary.total %}
-{% macro share(n) %}{{ ((100 * n / total)|round|int) if total else 0 }}%{% endmacro %}
-<div class="page-head">
-  <h1>Overview</h1>
-  <p class="muted">Public rider feedback, scored for sentiment and tagged by route, stop and issue. The filters apply to every figure on this page.</p>
-</div>
+{% extends "base.html" %}{# Uses the shared page layout #}
+{% block title %}Overview{% endblock %}{# Tab title #}
+{% block head %}{# Extra head content for this page #}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" integrity="sha384-c6Rcwz4e4CITMbu/NBmnNS8yN2sC3cUElMEMfP3vqqKFp7GOYaaBBCqmaWBjmkjb" crossorigin="anonymous">{# Leaflet map stylesheet from a CDN, checked by its integrity hash #}
+{% endblock %}{# End of the head block #}
+{% block content %}{# Page content #}
+{% set total = summary.total %}{# Total items, used for the percentages #}
+{% macro share(n) %}{{ ((100 * n / total)|round|int) if total else 0 }}%{% endmacro %}{# Percent of all items, rounded; 0% when there are none #}
+<div class="page-head">{# Page heading area #}
+  <h1>Overview</h1>{# Page heading #}
+  <p class="muted">Public rider feedback, scored for sentiment and tagged by route, stop and issue. The filters apply to every figure on this page.</p>{# What the page shows; the filters apply to every figure #}
+</div>{# End of the heading area #}
 
-<form class="filters" method="get" aria-label="Filter the overview">
-  <label>Date range
-    <select name="days">{% for value, text in options.date_ranges %}<option value="{{ value }}" {% if filters.days == value %}selected{% endif %}>{{ text }}</option>{% endfor %}</select>
-  </label>
-  <label>Source
-    <select name="source"><option value="">All sources</option>{% for value, text in options.sources %}<option value="{{ value }}" {% if filters.source == value %}selected{% endif %}>{{ text }}</option>{% endfor %}</select>
-  </label>
-  <label>Route
-    <select name="route"><option value="">All routes</option>{% for value, text in options.routes %}<option value="{{ value }}" {% if filters.route == value %}selected{% endif %}>{{ text }}</option>{% endfor %}</select>
-  </label>
-  <label>Issue category
-    <select name="category"><option value="">All categories</option>{% for c in options.categories %}<option value="{{ c }}" {% if filters.category == c %}selected{% endif %}>{{ c|label }}</option>{% endfor %}</select>
-  </label>
-  <button type="submit">Apply</button>
-  {% if filters.values()|select|list %}<a class="button secondary" href="{{ url_for('overview') }}">Reset</a>{% endif %}
-</form>
+<form class="filters" method="get" aria-label="Filter the overview">{# Filter form; GET keeps the filters in the URL #}
+  <label>Date range{# Date range drop-down #}
+    <select name="days">{% for value, text in options.date_ranges %}<option value="{{ value }}" {% if filters.days == value %}selected{% endif %}>{{ text }}</option>{% endfor %}</select>{# One option per range; the current one is selected #}
+  </label>{# End of the date range #}
+  <label>Source{# Source drop-down #}
+    <select name="source"><option value="">All sources</option>{% for value, text in options.sources %}<option value="{{ value }}" {% if filters.source == value %}selected{% endif %}>{{ text }}</option>{% endfor %}</select>{# "All sources" plus each source #}
+  </label>{# End of the source filter #}
+  <label>Route{# Route drop-down #}
+    <select name="route"><option value="">All routes</option>{% for value, text in options.routes %}<option value="{{ value }}" {% if filters.route == value %}selected{% endif %}>{{ text }}</option>{% endfor %}</select>{# "All routes" plus every route #}
+  </label>{# End of the route filter #}
+  <label>Issue category{# Category drop-down #}
+    <select name="category"><option value="">All categories</option>{% for c in options.categories %}<option value="{{ c }}" {% if filters.category == c %}selected{% endif %}>{{ c|label }}</option>{% endfor %}</select>{# "All categories" plus each category #}
+  </label>{# End of the category filter #}
+  <button type="submit">Apply</button>{# Reload the page with these filters #}
+  {% if filters.values()|select|list %}<a class="button secondary" href="{{ url_for('overview') }}">Reset</a>{% endif %}{# Reset link, shown only when a filter is set #}
+</form>{# End of the filter form #}
 
-<section class="tiles" aria-label="Summary">
-  <div class="tile"><div class="label">Feedback items</div><div class="value">{{ "{:,}".format(total) }}</div><div class="sub">after de-duplication and relevance filtering</div></div>
-  <div class="tile"><div class="label"><span class="dot negative" aria-hidden="true"></span>Negative</div><div class="value">{{ summary.negative }}</div><div class="sub">{{ share(summary.negative) }} of items</div></div>
-  <div class="tile"><div class="label"><span class="dot neutral" aria-hidden="true"></span>Neutral</div><div class="value">{{ summary.neutral }}</div><div class="sub">{{ share(summary.neutral) }} of items</div></div>
-  <div class="tile"><div class="label"><span class="dot positive" aria-hidden="true"></span>Positive</div><div class="value">{{ summary.positive }}</div><div class="sub">{{ share(summary.positive) }} of items</div></div>
-  <div class="tile"><div class="label">Manual tagging queue</div><div class="value">{{ summary.review_queue }}</div><div class="sub"><a href="{{ url_for('feedback', needs_review=1) }}">Review queued items</a></div></div>
-</section>
+<section class="tiles" aria-label="Summary">{# Row of summary tiles #}
+  <div class="tile"><div class="label">Feedback items</div><div class="value">{{ "{:,}".format(total) }}</div><div class="sub">after de-duplication and relevance filtering</div></div>{# Total items, with thousands separators #}
+  <div class="tile"><div class="label"><span class="dot negative" aria-hidden="true"></span>Negative</div><div class="value">{{ summary.negative }}</div><div class="sub">{{ share(summary.negative) }} of items</div></div>{# Negative count and its share #}
+  <div class="tile"><div class="label"><span class="dot neutral" aria-hidden="true"></span>Neutral</div><div class="value">{{ summary.neutral }}</div><div class="sub">{{ share(summary.neutral) }} of items</div></div>{# Neutral count and its share #}
+  <div class="tile"><div class="label"><span class="dot positive" aria-hidden="true"></span>Positive</div><div class="value">{{ summary.positive }}</div><div class="sub">{{ share(summary.positive) }} of items</div></div>{# Positive count and its share #}
+  <div class="tile"><div class="label">Manual tagging queue</div><div class="value">{{ summary.review_queue }}</div><div class="sub"><a href="{{ url_for('feedback', needs_review=1) }}">Review queued items</a></div></div>{# Queue size, with a link to the queue #}
+</section>{# End of the tiles #}
 
-{% if alerts %}
-<section class="alerts" aria-label="Alerts">
-  {% for a in alerts %}
-  <div class="alert" role="status">
-    <span class="icon" aria-hidden="true">!</span>
-    <div><strong>Alert:</strong> {{ a.route|route_name }} has {{ a.negative }} negative items {% if alert_window|int > 0 %}in the last {{ alert_window }} days of collected feedback{% else %}in all collected feedback{% endif %} (threshold {{ alert_threshold }}).
-      <a href="{{ url_for('feedback', route=a.route, sentiment='negative') }}">View items</a></div>
-  </div>
-  {% endfor %}
-</section>
-{% endif %}
+{% if alerts %}{# Only when a route is over the threshold #}
+<section class="alerts" aria-label="Alerts">{# Alert list #}
+  {% for a in alerts %}{# One box per alert #}
+  <div class="alert" role="status">{# Screen readers announce it politely (status) #}
+    <span class="icon" aria-hidden="true">!</span>{# Decorative warning mark, hidden from screen readers #}
+    <div><strong>Alert:</strong> {{ a.route|route_name }} has {{ a.negative }} negative items {% if alert_window|int > 0 %}in the last {{ alert_window }} days of collected feedback{% else %}in all collected feedback{% endif %} (threshold {{ alert_threshold }}).{# Route, negative count, time window and threshold #}
+      <a href="{{ url_for('feedback', route=a.route, sentiment='negative') }}">View items</a></div>{# Link to that route's negative items #}
+  </div>{# End of the alert box #}
+  {% endfor %}{# End of the alerts #}
+</section>{# End of the alert list #}
+{% endif %}{# End of the alert check #}
 
-<section class="sources" aria-label="Data sources">
-  {% for s in sources %}
-  <span class="source"><span class="status-dot {{ 'live' if s.mode == 'live' }}" aria-hidden="true"></span>{{ s.label }}:
-    {% if s.mode == 'live' %}live data{% elif s.mode == 'sample' %}synthetic sample data{% else %}{{ s.mode }}{% endif %}{% if s.records %} ({{ s.records }} collected){% endif %}</span>
-  {% endfor %}
-</section>
-<p class="updated-at">
-  {% if last_updated %}
-  Last successful collection: <time datetime="{{ last_updated }}">{{ last_updated|replace('T', ' ') }}</time> (local time)
-  {% else %}
-  No successful collection has run yet.
-  {% endif %}
-</p>
+<section class="sources" aria-label="Data sources">{# Source status row #}
+  {% for s in sources %}{# One pill per source #}
+  <span class="source"><span class="status-dot {{ 'live' if s.mode == 'live' }}" aria-hidden="true"></span>{{ s.label }}:{# Green dot for live data, then the source name #}
+    {% if s.mode == 'live' %}live data{% elif s.mode == 'sample' %}synthetic sample data{% else %}{{ s.mode }}{% endif %}{% if s.records %} ({{ s.records }} collected){% endif %}</span>{# Live, sample or another mode, plus the record count #}
+  {% endfor %}{# End of the sources #}
+</section>{# End of the source row #}
+<p class="updated-at">{# Data freshness line #}
+  {% if last_updated %}{# A cycle has succeeded before #}
+  Last successful collection: <time datetime="{{ last_updated }}">{{ last_updated|replace('T', ' ') }}</time> (local time){# Its end time, machine-readable in the datetime attribute #}
+  {% else %}{# Nothing has succeeded yet #}
+  No successful collection has run yet.{# Say so #}
+  {% endif %}{# End of the check #}
+</p>{# End of the freshness line #}
 
-{% set top_hotspot = hotspots|first %}
-{% set top_issue = data.byCategory|sort(attribute='total', reverse=true)|first %}
-<section class="takeaways" aria-labelledby="takeaways-title">
-  <div class="takeaways-head">
-    <h2 id="takeaways-title">Key takeaways</h2>
-    <p>Highlights from the current filters</p>
-  </div>
-  {% if top_hotspot or top_issue %}
-  <div class="takeaway-grid">
-    <article class="takeaway">
-      <span class="takeaway-label">Most negative route and issue</span>
-      {% if top_hotspot %}
-      <h3>{{ top_hotspot.route|route_name }}</h3>
-      <p><strong>{{ top_hotspot.negative }}</strong> negative items tagged as {{ top_hotspot.category|label }}.</p>
-      <a href="{{ url_for('feedback', route=top_hotspot.route, category=top_hotspot.category, sentiment='negative') }}">Review feedback</a>
-      {% else %}
-      <p>No negative route hotspots in this selection.</p>
-      {% endif %}
-    </article>
-    <article class="takeaway">
-      <span class="takeaway-label">Most common issue</span>
-      {% if top_issue %}
-      <h3>{{ top_issue.label }}</h3>
-      <p><strong>{{ top_issue.total }}</strong> items across all sentiments.</p>
-      <a href="{{ url_for('feedback', category=top_issue.category) }}">Explore this issue</a>
-      {% else %}
-      <p>No issues to summarize in this selection.</p>
-      {% endif %}
-    </article>
-  </div>
-  {% else %}
-  <p class="takeaways-empty">No takeaways for these filters. Try broadening the date range or resetting the filters.</p>
-  {% endif %}
-</section>
+{% set top_hotspot = hotspots|first %}{# Worst route and issue pair (the list is sorted worst first) #}
+{% set top_issue = data.byCategory|sort(attribute='total', reverse=true)|first %}{# Category with the most items #}
+<section class="takeaways" aria-labelledby="takeaways-title">{# Key takeaways panel #}
+  <div class="takeaways-head">{# Panel heading row #}
+    <h2 id="takeaways-title">Key takeaways</h2>{# Panel title #}
+    <p>Highlights from the current filters</p>{# Panel note #}
+  </div>{# End of the heading row #}
+  {% if top_hotspot or top_issue %}{# There is something to highlight #}
+  <div class="takeaway-grid">{# Takeaway cards #}
+    <article class="takeaway">{# First card: the worst hotspot #}
+      <span class="takeaway-label">Most negative route and issue</span>{# Card label #}
+      {% if top_hotspot %}{# A hotspot exists #}
+      <h3>{{ top_hotspot.route|route_name }}</h3>{# Route name #}
+      <p><strong>{{ top_hotspot.negative }}</strong> negative items tagged as {{ top_hotspot.category|label }}.</p>{# Its negative count and issue #}
+      <a href="{{ url_for('feedback', route=top_hotspot.route, category=top_hotspot.category, sentiment='negative') }}">Review feedback</a>{# Link to those items #}
+      {% else %}{# No hotspot #}
+      <p>No negative route hotspots in this selection.</p>{# Say so #}
+      {% endif %}{# End of the hotspot check #}
+    </article>{# End of the first card #}
+    <article class="takeaway">{# Second card: the most common issue #}
+      <span class="takeaway-label">Most common issue</span>{# Card label #}
+      {% if top_issue %}{# An issue exists #}
+      <h3>{{ top_issue.label }}</h3>{# Issue name #}
+      <p><strong>{{ top_issue.total }}</strong> items across all sentiments.</p>{# Its item count #}
+      <a href="{{ url_for('feedback', category=top_issue.category) }}">Explore this issue</a>{# Link to those items #}
+      {% else %}{# No issue #}
+      <p>No issues to summarize in this selection.</p>{# Say so #}
+      {% endif %}{# End of the issue check #}
+    </article>{# End of the second card #}
+  </div>{# End of the cards #}
+  {% else %}{# Nothing to highlight #}
+  <p class="takeaways-empty">No takeaways for these filters. Try broadening the date range or resetting the filters.</p>{# Suggest wider filters #}
+  {% endif %}{# End of the takeaways check #}
+</section>{# End of the takeaways panel #}
 
-<div class="grid">
-  <section class="card span-8" aria-labelledby="map-title">
-    <div class="card-head">
-      <h2 id="map-title">Station hotspots</h2>
-      <p>Circle area shows the negative items tagged to each stop. Select a stop to open its feedback.</p>
-    </div>
-    <div id="map" role="region" aria-label="Map of stops sized by negative feedback. The same data is in the stops table below."></div>
-    <div class="legend" aria-hidden="true">
-      <span><span class="dot negative"></span>Negative feedback (area shows the count)</span>
-      <span><span class="dot neutral"></span>No negative feedback</span>
-    </div>
-    <details>
-      <summary>Show stops table</summary>
-      <div class="table-wrap"><table>
-        <caption>Feedback tagged to each stop</caption>
-        <thead><tr><th scope="col">Stop</th><th scope="col">Line</th><th scope="col" class="num">Negative</th><th scope="col" class="num">All items</th></tr></thead>
-        <tbody>
-        {% for s in data.stops|sort(attribute='negative', reverse=true) %}
-          <tr><td><a href="{{ url_for('feedback', stop=s.stop) }}">{{ s.stop }}</a></td><td>{{ s.lines|map('route_name')|join(', ') or 'Bus only' }}</td><td class="num">{{ s.negative }}</td><td class="num">{{ s.total }}</td></tr>
-        {% endfor %}
-        </tbody>
-      </table></div>
-    </details>
-  </section>
+<div class="grid">{# Grid of figure cards #}
+  <section class="card span-8" aria-labelledby="map-title">{# Map card, two thirds wide #}
+    <div class="card-head">{# Card heading #}
+      <h2 id="map-title">Station hotspots</h2>{# Card title #}
+      <p>Circle area shows the negative items tagged to each stop. Select a stop to open its feedback.</p>{# How to read the map #}
+    </div>{# End of the card heading #}
+    <div id="map" role="region" aria-label="Map of stops sized by negative feedback. The same data is in the stops table below."></div>{# overview.js draws the Leaflet map here #}
+    <div class="legend" aria-hidden="true">{# Map legend; the table below carries the same data #}
+      <span><span class="dot negative"></span>Negative feedback (area shows the count)</span>{# Red: has negative feedback #}
+      <span><span class="dot neutral"></span>No negative feedback</span>{# Grey: no negative feedback #}
+    </div>{# End of the legend #}
+    <details>{# Folded data table #}
+      <summary>Show stops table</summary>{# Click to open it #}
+      <div class="table-wrap"><table>{# Stops table #}
+        <caption>Feedback tagged to each stop</caption>{# Table caption #}
+        <thead><tr><th scope="col">Stop</th><th scope="col">Line</th><th scope="col" class="num">Negative</th><th scope="col" class="num">All items</th></tr></thead>{# Stop, line, negative and all items #}
+        <tbody>{# Table rows #}
+        {% for s in data.stops|sort(attribute='negative', reverse=true) %}{# Stations, most negative first #}
+          <tr><td><a href="{{ url_for('feedback', stop=s.stop) }}">{{ s.stop }}</a></td><td>{{ s.lines|map('route_name')|join(', ') or 'Bus only' }}</td><td class="num">{{ s.negative }}</td><td class="num">{{ s.total }}</td></tr>{# Station link, its lines (or "Bus only") and its counts #}
+        {% endfor %}{# End of the stations #}
+        </tbody>{# End of the rows #}
+      </table></div>{# End of the table #}
+    </details>{# End of the folded table #}
+  </section>{# End of the map card #}
 
-  <section class="card span-4" aria-labelledby="hot-title">
-    <div class="card-head">
-      <h2 id="hot-title">Route hotspots</h2>
-      <p>Negative items by route and issue category, worst first.</p>
-    </div>
-    <div class="table-wrap"><table>
-      <thead><tr><th scope="col">Route</th><th scope="col">Issue</th><th scope="col" class="num">Negative</th></tr></thead>
-      <tbody>
-      {% for h in hotspots[:10] %}
-        <tr><td>{{ h.route|route_name }}</td><td><a href="{{ url_for('feedback', route=h.route, category=h.category, sentiment='negative') }}">{{ h.category|label }}</a></td><td class="num">{{ h.negative }}</td></tr>
-      {% else %}
-        <tr><td colspan="3" class="muted">No negative feedback tagged to a route.</td></tr>
-      {% endfor %}
-      </tbody>
-    </table></div>
-  </section>
+  <section class="card span-4" aria-labelledby="hot-title">{# Route hotspots card, one third wide #}
+    <div class="card-head">{# Card heading #}
+      <h2 id="hot-title">Route hotspots</h2>{# Card title #}
+      <p>Negative items by route and issue category, worst first.</p>{# What the table shows #}
+    </div>{# End of the card heading #}
+    <div class="table-wrap"><table>{# Hotspot table #}
+      <thead><tr><th scope="col">Route</th><th scope="col">Issue</th><th scope="col" class="num">Negative</th></tr></thead>{# Route, issue and negative count #}
+      <tbody>{# Table rows #}
+      {% for h in hotspots[:10] %}{# The ten worst pairs #}
+        <tr><td>{{ h.route|route_name }}</td><td><a href="{{ url_for('feedback', route=h.route, category=h.category, sentiment='negative') }}">{{ h.category|label }}</a></td><td class="num">{{ h.negative }}</td></tr>{# Route, a link to its items for that issue, and the count #}
+      {% else %}{# No hotspots #}
+        <tr><td colspan="3" class="muted">No negative feedback tagged to a route.</td></tr>{# Placeholder row #}
+      {% endfor %}{# End of the rows #}
+      </tbody>{# End of the rows section #}
+    </table></div>{# End of the table #}
+  </section>{# End of the hotspots card #}
 
-  <section class="card span-12" aria-labelledby="trend-title">
-    <div class="card-head">
-      <h2 id="trend-title">Sentiment over time</h2>
-      <p>Feedback items per {{ data.trend.granularity }}, split by sentiment.</p>
-    </div>
-    <div class="chart-box tall"><canvas id="trend-chart" role="img" aria-label="Stacked bar chart of feedback items per {{ data.trend.granularity }} by sentiment. The data table follows."></canvas></div>
-    <details>
-      <summary>Show data table</summary>
-      <div class="table-wrap"><table>
-        <thead><tr><th scope="col">{{ data.trend.granularity|capitalize }}</th><th scope="col" class="num">Negative</th><th scope="col" class="num">Neutral</th><th scope="col" class="num">Positive</th></tr></thead>
-        <tbody>
-        {% for p in data.trend.periods %}
-          <tr><td>{{ p|period(data.trend.granularity) }}</td><td class="num">{{ data.trend.series.negative[loop.index0] }}</td><td class="num">{{ data.trend.series.neutral[loop.index0] }}</td><td class="num">{{ data.trend.series.positive[loop.index0] }}</td></tr>
-        {% endfor %}
-        </tbody>
-      </table></div>
-    </details>
-  </section>
+  <section class="card span-12" aria-labelledby="trend-title">{# Trend card, full width #}
+    <div class="card-head">{# Card heading #}
+      <h2 id="trend-title">Sentiment over time</h2>{# Card title #}
+      <p>Feedback items per {{ data.trend.granularity }}, split by sentiment.</p>{# Says whether the bars are weeks or months #}
+    </div>{# End of the card heading #}
+    <div class="chart-box tall"><canvas id="trend-chart" role="img" aria-label="Stacked bar chart of feedback items per {{ data.trend.granularity }} by sentiment. The data table follows."></canvas></div>{# overview.js draws the trend chart here; the label describes it #}
+    <details>{# Folded data table #}
+      <summary>Show data table</summary>{# Click to open it #}
+      <div class="table-wrap"><table>{# Trend table #}
+        <thead><tr><th scope="col">{{ data.trend.granularity|capitalize }}</th><th scope="col" class="num">Negative</th><th scope="col" class="num">Neutral</th><th scope="col" class="num">Positive</th></tr></thead>{# Period and the three sentiment counts #}
+        <tbody>{# Table rows #}
+        {% for p in data.trend.periods %}{# One row per period #}
+          <tr><td>{{ p|period(data.trend.granularity) }}</td><td class="num">{{ data.trend.series.negative[loop.index0] }}</td><td class="num">{{ data.trend.series.neutral[loop.index0] }}</td><td class="num">{{ data.trend.series.positive[loop.index0] }}</td></tr>{# Period label and its counts (loop.index0 is the row's position) #}
+        {% endfor %}{# End of the periods #}
+        </tbody>{# End of the rows #}
+      </table></div>{# End of the table #}
+    </details>{# End of the folded table #}
+  </section>{# End of the trend card #}
 
-  <section class="card span-6" aria-labelledby="route-title">
-    <div class="card-head">
-      <h2 id="route-title">Sentiment by route</h2>
-      <p>Routes with the most negative feedback.</p>
-    </div>
-    <div class="chart-box" style="height: {{ [200, 64 + 32 * (data.byRoute|length)]|max }}px"><canvas id="route-chart" role="img" aria-label="Stacked bar chart of feedback by route and sentiment. The data table follows."></canvas></div>
-    <details>
-      <summary>Show data table</summary>
-      <div class="table-wrap"><table>
-        <thead><tr><th scope="col">Route</th><th scope="col" class="num">Negative</th><th scope="col" class="num">Neutral</th><th scope="col" class="num">Positive</th></tr></thead>
-        <tbody>
-        {% for r in data.byRoute %}
-          <tr><td><a href="{{ url_for('feedback', route=r.route) }}">{{ r.name }}</a></td><td class="num">{{ r.negative }}</td><td class="num">{{ r.neutral }}</td><td class="num">{{ r.positive }}</td></tr>
-        {% endfor %}
-        </tbody>
-      </table></div>
-    </details>
-  </section>
+  <section class="card span-6" aria-labelledby="route-title">{# Route chart card, half width #}
+    <div class="card-head">{# Card heading #}
+      <h2 id="route-title">Sentiment by route</h2>{# Card title #}
+      <p>Routes with the most negative feedback.</p>{# What it shows #}
+    </div>{# End of the card heading #}
+    <div class="chart-box" style="height: {{ [200, 64 + 32 * (data.byRoute|length)]|max }}px"><canvas id="route-chart" role="img" aria-label="Stacked bar chart of feedback by route and sentiment. The data table follows."></canvas></div>{# Height grows 32 px per route (at least 200 px) #}
+    <details>{# Folded data table #}
+      <summary>Show data table</summary>{# Click to open it #}
+      <div class="table-wrap"><table>{# Route table #}
+        <thead><tr><th scope="col">Route</th><th scope="col" class="num">Negative</th><th scope="col" class="num">Neutral</th><th scope="col" class="num">Positive</th></tr></thead>{# Route and the three sentiment counts #}
+        <tbody>{# Table rows #}
+        {% for r in data.byRoute %}{# One row per route #}
+          <tr><td><a href="{{ url_for('feedback', route=r.route) }}">{{ r.name }}</a></td><td class="num">{{ r.negative }}</td><td class="num">{{ r.neutral }}</td><td class="num">{{ r.positive }}</td></tr>{# Route link and its counts #}
+        {% endfor %}{# End of the routes #}
+        </tbody>{# End of the rows #}
+      </table></div>{# End of the table #}
+    </details>{# End of the folded table #}
+  </section>{# End of the route card #}
 
-  <section class="card span-6" aria-labelledby="cat-title">
-    <div class="card-head">
-      <h2 id="cat-title">Negative feedback by issue</h2>
-      <p>Negative items in each issue category.</p>
-    </div>
-    <div class="chart-box" style="height: {{ [200, 48 + 32 * (data.byCategory|length)]|max }}px"><canvas id="category-chart" role="img" aria-label="Bar chart of negative feedback items by issue category. The data table follows."></canvas></div>
-    <details>
-      <summary>Show data table</summary>
-      <div class="table-wrap"><table>
-        <thead><tr><th scope="col">Issue category</th><th scope="col" class="num">Negative</th><th scope="col" class="num">All items</th></tr></thead>
-        <tbody>
-        {% for c in data.byCategory %}
-          <tr><td><a href="{{ url_for('feedback', category=c.category) }}">{{ c.label }}</a></td><td class="num">{{ c.negative }}</td><td class="num">{{ c.total }}</td></tr>
-        {% endfor %}
-        </tbody>
-      </table></div>
-    </details>
-  </section>
-</div>
+  <section class="card span-6" aria-labelledby="cat-title">{# Category chart card, half width #}
+    <div class="card-head">{# Card heading #}
+      <h2 id="cat-title">Negative feedback by issue</h2>{# Card title #}
+      <p>Negative items in each issue category.</p>{# What it shows #}
+    </div>{# End of the card heading #}
+    <div class="chart-box" style="height: {{ [200, 48 + 32 * (data.byCategory|length)]|max }}px"><canvas id="category-chart" role="img" aria-label="Bar chart of negative feedback items by issue category. The data table follows."></canvas></div>{# Height grows 32 px per category (at least 200 px) #}
+    <details>{# Folded data table #}
+      <summary>Show data table</summary>{# Click to open it #}
+      <div class="table-wrap"><table>{# Category table #}
+        <thead><tr><th scope="col">Issue category</th><th scope="col" class="num">Negative</th><th scope="col" class="num">All items</th></tr></thead>{# Category, negative and all items #}
+        <tbody>{# Table rows #}
+        {% for c in data.byCategory %}{# One row per category #}
+          <tr><td><a href="{{ url_for('feedback', category=c.category) }}">{{ c.label }}</a></td><td class="num">{{ c.negative }}</td><td class="num">{{ c.total }}</td></tr>{# Category link and its counts #}
+        {% endfor %}{# End of the categories #}
+        </tbody>{# End of the rows #}
+      </table></div>{# End of the table #}
+    </details>{# End of the folded table #}
+  </section>{# End of the category card #}
+</div>{# End of the grid #}
 
-<script id="overview-data" type="application/json">{{ data|tojson }}</script>
-{% endblock %}
-{% block scripts %}
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js" integrity="sha384-bs/nf9FbdNouRbMiFcrcZfLXYPKiPaGVGplVbv7dLGECccEXDW+S3zjqSKR5ZEaD" crossorigin="anonymous" defer></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha384-NElt3Op+9NBMCYaef5HxeJmU4Xeard/Lku8ek6hoPTvYkQPh3zLIrJP7KiRocsxO" crossorigin="anonymous" defer></script>
-<script src="{{ url_for('static', filename='overview.js') }}" defer></script>
-{% endblock %}
+<script id="overview-data" type="application/json">{{ data|tojson }}</script>{# Chart and map data for overview.js; tojson escapes it safely #}
+{% endblock %}{# End of the content #}
+{% block scripts %}{# Scripts for this page #}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js" integrity="sha384-bs/nf9FbdNouRbMiFcrcZfLXYPKiPaGVGplVbv7dLGECccEXDW+S3zjqSKR5ZEaD" crossorigin="anonymous" defer></script>{# Chart.js from a CDN, checked by its integrity hash #}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha384-NElt3Op+9NBMCYaef5HxeJmU4Xeard/Lku8ek6hoPTvYkQPh3zLIrJP7KiRocsxO" crossorigin="anonymous" defer></script>{# Leaflet from a CDN, checked by its integrity hash #}
+<script src="{{ url_for('static', filename='overview.js') }}" defer></script>{# Draws the charts and the map #}
+{% endblock %}{# End of the scripts #}
