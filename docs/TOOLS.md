@@ -18,7 +18,7 @@ As of Nov 29, 2026. All tools are free or have a free tier (TR12).
 | Git and GitHub | Source code, documents, review | <https://github.com/sspen094/SEG4109_Group_9> |
 | GitHub Flow | Short branches (`feature/*`, `fix/*`, `docs/*`) merged into `main` by pull request | Pull requests #1 and #3 to #10, all merged; issue #2, closed |
 | Conventional Commits | Commit messages (`feat:`, `fix:`, `docs:`, `chore:`) | [METHODOLOGY.md](METHODOLOGY.md) |
-| Docker Hub | Versioned images | `ap046/trfd-dashboard`: `1.0` (Nov 22), `2.0` (Nov 25), `2.1` and `latest` (Nov 29, commit `d11624e`) |
+| Docker Hub | Versioned images | `ap046/trfd-dashboard`: `1.0` (Nov 22), `2.0` (Nov 25), `2.1` (Nov 29, commit `d11624e`), `2.2` and `latest` (Dec 7, commit `f08aa6e`) |
 
 ## Development and testing
 
