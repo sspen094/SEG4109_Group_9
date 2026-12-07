@@ -1,9 +1,9 @@
-{% extends "base.html" %}
-{% block title %}{{ error.code }}{% endblock %}
-{% block content %}
-<div class="card">
-  <h1>{{ 'Not found' if error.code == 404 else 'Not allowed' }}</h1>
-  <p>{{ error.description }}</p>
-  <p><a href="{{ url_for('overview') }}">Back to the overview</a></p>
-</div>
-{% endblock %}
+{% extends "base.html" %}{# Uses the shared page layout #}
+{% block title %}{{ error.code }}{% endblock %}{# Tab title: the error code #}
+{% block content %}{# Page content #}
+<div class="card">{# Error card #}
+  <h1>{{ 'Not found' if error.code == 404 else 'Not allowed' }}</h1>{# "Not found" for 404, otherwise "Not allowed" #}
+  <p>{{ error.description }}</p>{# The reason given by the view #}
+  <p><a href="{{ url_for('overview') }}">Back to the overview</a></p>{# A way back to the dashboard #}
+</div>{# End of the card #}
+{% endblock %}{# End of the content #}

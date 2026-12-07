@@ -1,99 +1,99 @@
-{% extends "base.html" %}
-{% block title %}Admin{% endblock %}
-{% block content %}
-<div class="page-head">
-  <h1>Administration</h1>
-  <p class="muted">Data sources, alert thresholds, user accounts and the collection run log (TR6).</p>
-</div>
+{% extends "base.html" %}{# Uses the shared page layout #}
+{% block title %}Admin{% endblock %}{# Tab title #}
+{% block content %}{# Page content #}
+<div class="page-head">{# Page heading area #}
+  <h1>Administration</h1>{# Page heading #}
+  <p class="muted">Data sources, alert thresholds, user accounts and the collection run log (TR6).</p>{# What this page manages (TR6) #}
+</div>{# End of the heading area #}
 
-<div class="grid">
-  <section class="card span-6" aria-labelledby="settings-title">
-    <div class="card-head"><h2 id="settings-title">Sources and alerts</h2><p>Sources without live data fall back to synthetic sample records (scope exclusion 10).</p></div>
-    <form method="post" action="{{ url_for('admin_settings') }}">
-      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
-      <fieldset style="border:0;padding:0;margin:0 0 16px">
-        <legend class="small muted" style="margin-bottom:6px">Data sources</legend>
-        <div class="checks">
-          {% for s in sources %}
-          <label><input type="checkbox" name="source_{{ s.source }}" value="1" {% if s.enabled %}checked{% endif %}>
-            {{ s.label }} <span class="muted small">({% if s.mode == 'live' %}live, {{ s.records }} items in the last cycle{% elif s.mode == 'sample' %}synthetic sample data{% else %}{{ s.mode }}{% endif %})</span></label>
-          {% endfor %}
-        </div>
-      </fieldset>
-      <div class="form-grid">
-        <label class="field">Alert threshold (negative items per route)
-          <input type="number" name="alert_threshold" min="1" value="{{ alert_threshold }}" required>
-        </label>
-        <label class="field">Alert window in days (0 = all)
-          <input type="number" name="alert_window_days" min="0" max="365" value="{{ alert_window }}" required>
-        </label>
-      </div>
-      <button type="submit">Save settings</button>
-    </form>
-  </section>
+<div class="grid">{# Page grid #}
+  <section class="card span-6" aria-labelledby="settings-title">{# Settings card, half width #}
+    <div class="card-head"><h2 id="settings-title">Sources and alerts</h2><p>Sources without live data fall back to synthetic sample records (scope exclusion 10).</p></div>{# Card heading and the sample data note #}
+    <form method="post" action="{{ url_for('admin_settings') }}">{# Posts to the settings view #}
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">{# CSRF token, checked by the server #}
+      <fieldset style="border:0;padding:0;margin:0 0 16px">{# Groups the source boxes without a visible frame #}
+        <legend class="small muted" style="margin-bottom:6px">Data sources</legend>{# Group name, read by screen readers #}
+        <div class="checks">{# Checkbox list #}
+          {% for s in sources %}{# One box per source #}
+          <label><input type="checkbox" name="source_{{ s.source }}" value="1" {% if s.enabled %}checked{% endif %}>{# Ticked when the source is enabled #}
+            {{ s.label }} <span class="muted small">({% if s.mode == 'live' %}live, {{ s.records }} items in the last cycle{% elif s.mode == 'sample' %}synthetic sample data{% else %}{{ s.mode }}{% endif %})</span></label>{# Source name and its mode: live with a count, sample, or other #}
+          {% endfor %}{# End of the boxes #}
+        </div>{# End of the list #}
+      </fieldset>{# End of the group #}
+      <div class="form-grid">{# Number fields side by side #}
+        <label class="field">Alert threshold (negative items per route){# Threshold field #}
+          <input type="number" name="alert_threshold" min="1" value="{{ alert_threshold }}" required>{# At least 1; shows the saved value #}
+        </label>{# End of the threshold field #}
+        <label class="field">Alert window in days (0 = all){# Window field #}
+          <input type="number" name="alert_window_days" min="0" max="365" value="{{ alert_window }}" required>{# 0 to 365 days; shows the saved value #}
+        </label>{# End of the window field #}
+      </div>{# End of the number fields #}
+      <button type="submit">Save settings</button>{# Save the form #}
+    </form>{# End of the settings form #}
+  </section>{# End of the settings card #}
 
-  <section class="card span-6" aria-labelledby="run-title">
-    <div class="card-head"><h2 id="run-title">Collection</h2>
-      <p>Nightly cycle at {{ run_at }} local time: {% if scheduler_on %}the scheduler is running in this app.{% else %}not scheduled in this process. Start the app with <code>TRFD_SCHEDULER=1</code>, or schedule <code>python -m trfd.scheduler --once</code>.{% endif %}</p>
-    </div>
-    <p><strong>{{ streak }}</strong> consecutive night{{ '' if streak == 1 else 's' }} with an on-time unattended cycle (acceptance criterion 1 needs 5; TR8 needs each to finish before 06:00).</p>
-    <form method="post" action="{{ url_for('admin_run') }}">
-      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
-      <div class="checks" style="margin-bottom:12px">
-        <label><input type="checkbox" name="ingest" value="1" checked> Also run the Node ingestion package first (fetches new public feedback from sources with access)</label>
-      </div>
-      <button type="submit">Run collection now</button>
-    </form>
-  </section>
+  <section class="card span-6" aria-labelledby="run-title">{# Collection card, half width #}
+    <div class="card-head"><h2 id="run-title">Collection</h2>{# Card heading #}
+      <p>Nightly cycle at {{ run_at }} local time: {% if scheduler_on %}the scheduler is running in this app.{% else %}not scheduled in this process. Start the app with <code>TRFD_SCHEDULER=1</code>, or schedule <code>python -m trfd.scheduler --once</code>.{% endif %}</p>{# When the nightly cycle runs, or how to schedule it #}
+    </div>{# End of the card heading #}
+    <p><strong>{{ streak }}</strong> consecutive night{{ '' if streak == 1 else 's' }} with an on-time unattended cycle (acceptance criterion 1 needs 5; TR8 needs each to finish before 06:00).</p>{# On-time streak, toward acceptance criterion 1 #}
+    <form method="post" action="{{ url_for('admin_run') }}">{# Manual run form #}
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">{# CSRF token, checked by the server #}
+      <div class="checks" style="margin-bottom:12px">{# A single checkbox #}
+        <label><input type="checkbox" name="ingest" value="1" checked> Also run the Node ingestion package first (fetches new public feedback from sources with access)</label>{# Run the Node ingestion first (ticked by default) #}
+      </div>{# End of the checkbox #}
+      <button type="submit">Run collection now</button>{# Start a cycle now #}
+    </form>{# End of the run form #}
+  </section>{# End of the collection card #}
 
-  <section class="card span-12" aria-labelledby="users-title">
-    <div class="card-head"><h2 id="users-title">Users</h2><p>Executives read; staff also correct tags; administrators also manage this page.</p></div>
-    <div class="table-wrap"><table>
-      <thead><tr><th scope="col">Username</th><th scope="col">Role</th><th scope="col"><span class="sr-only">Action</span></th></tr></thead>
-      <tbody>
-      {% for u in users %}
-        <tr><td>{{ u.username }}</td><td>{{ u.role|capitalize }}</td><td>
-          {% if u.id != user.id %}
-          <form class="inline-form" method="post" action="{{ url_for('admin_delete_user', user_id=u.id) }}">
-            <input type="hidden" name="csrf" value="{{ csrf_token() }}">
-            <button type="submit" class="danger" aria-label="Delete user {{ u.username }}">Delete</button>
-          </form>
-          {% else %}<span class="muted small">You</span>{% endif %}
-        </td></tr>
-      {% endfor %}
-      </tbody>
-    </table></div>
-    <form method="post" action="{{ url_for('admin_add_user') }}" class="filters" style="margin-top:16px">
-      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
-      <label>Username <input type="text" name="username" required autocomplete="off"></label>
-      <label>Password <input type="password" name="password" required autocomplete="new-password"></label>
-      <label>Role
-        <select name="role">{% for r in options.roles %}<option value="{{ r }}">{{ r|capitalize }}</option>{% endfor %}</select>
-      </label>
-      <button type="submit">Add user</button>
-    </form>
-  </section>
+  <section class="card span-12" aria-labelledby="users-title">{# Users card, full width #}
+    <div class="card-head"><h2 id="users-title">Users</h2><p>Executives read; staff also correct tags; administrators also manage this page.</p></div>{# Heading and a summary of the roles #}
+    <div class="table-wrap"><table>{# User table, scrolls sideways if needed #}
+      <thead><tr><th scope="col">Username</th><th scope="col">Role</th><th scope="col"><span class="sr-only">Action</span></th></tr></thead>{# Username, role and an "Action" heading only screen readers hear #}
+      <tbody>{# User rows #}
+      {% for u in users %}{# One row per user #}
+        <tr><td>{{ u.username }}</td><td>{{ u.role|capitalize }}</td><td>{# Name and role, then the action cell #}
+          {% if u.id != user.id %}{# Other users can be deleted #}
+          <form class="inline-form" method="post" action="{{ url_for('admin_delete_user', user_id=u.id) }}">{# Delete form for this user #}
+            <input type="hidden" name="csrf" value="{{ csrf_token() }}">{# CSRF token, checked by the server #}
+            <button type="submit" class="danger" aria-label="Delete user {{ u.username }}">Delete</button>{# Red button; its label names the user #}
+          </form>{# End of the delete form #}
+          {% else %}<span class="muted small">You</span>{% endif %}{# Your own row says "You" instead #}
+        </td></tr>{# End of the row #}
+      {% endfor %}{# End of the users #}
+      </tbody>{# End of the rows section #}
+    </table></div>{# End of the table #}
+    <form method="post" action="{{ url_for('admin_add_user') }}" class="filters" style="margin-top:16px">{# Add-user form, laid out like the filters #}
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">{# CSRF token, checked by the server #}
+      <label>Username <input type="text" name="username" required autocomplete="off"></label>{# New username; the browser should not fill it in #}
+      <label>Password <input type="password" name="password" required autocomplete="new-password"></label>{# New password; password managers treat it as a new one #}
+      <label>Role{# Role field #}
+        <select name="role">{% for r in options.roles %}<option value="{{ r }}">{{ r|capitalize }}</option>{% endfor %}</select>{# Executive, staff or admin #}
+      </label>{# End of the role field #}
+      <button type="submit">Add user</button>{# Create the account #}
+    </form>{# End of the add-user form #}
+  </section>{# End of the users card #}
 
-  <section class="card span-12" aria-labelledby="log-title">
-    <div class="card-head"><h2 id="log-title">Run log</h2><p>The latest collection cycles. Times are local.</p></div>
-    <div class="table-wrap" tabindex="0" role="region" aria-label="Collection run log"><table>
-      <thead><tr><th scope="col">Started</th><th scope="col">Trigger</th><th scope="col">Status</th><th scope="col">Finished</th><th scope="col" class="num">New items</th><th scope="col" class="num">Alerts</th><th scope="col">Details</th></tr></thead>
-      <tbody>
-      {% for r in runs %}
-        <tr>
-          <td>{{ r.started_at|replace('T', ' ') }}</td>
-          <td>{{ r.kind|capitalize }}</td>
-          <td>{{ r.status|capitalize }}{% if r.kind == 'nightly' and r.status == 'ok' and not on_time(r) %} (after 06:00){% endif %}</td>
-          <td>{{ (r.finished_at or '')|replace('T', ' ') }}</td>
-          <td class="num">{{ r.stored if r.stored is not none else '' }}</td>
-          <td class="num">{{ r.alerts if r.alerts is not none else '' }}</td>
-          <td class="small">{{ r.message or '' }}</td>
-        </tr>
-      {% else %}
-        <tr><td colspan="7" class="muted">No collection cycles yet.</td></tr>
-      {% endfor %}
-      </tbody>
-    </table></div>
-  </section>
-</div>
-{% endblock %}
+  <section class="card span-12" aria-labelledby="log-title">{# Run log card, full width #}
+    <div class="card-head"><h2 id="log-title">Run log</h2><p>The latest collection cycles. Times are local.</p></div>{# Heading and a note on the time zone #}
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Collection run log"><table>{# Scrolling table that keyboard users can focus (TR11) #}
+      <thead><tr><th scope="col">Started</th><th scope="col">Trigger</th><th scope="col">Status</th><th scope="col">Finished</th><th scope="col" class="num">New items</th><th scope="col" class="num">Alerts</th><th scope="col">Details</th></tr></thead>{# Start, trigger, status, end, new items, alerts and details #}
+      <tbody>{# Run rows #}
+      {% for r in runs %}{# One row per run, newest first #}
+        <tr>{# Row start #}
+          <td>{{ r.started_at|replace('T', ' ') }}</td>{# Start time #}
+          <td>{{ r.kind|capitalize }}</td>{# Nightly, manual or startup #}
+          <td>{{ r.status|capitalize }}{% if r.kind == 'nightly' and r.status == 'ok' and not on_time(r) %} (after 06:00){% endif %}</td>{# Status; a nightly run that ended after 06:00 is flagged (TR8) #}
+          <td>{{ (r.finished_at or '')|replace('T', ' ') }}</td>{# End time, blank while running #}
+          <td class="num">{{ r.stored if r.stored is not none else '' }}</td>{# New items stored #}
+          <td class="num">{{ r.alerts if r.alerts is not none else '' }}</td>{# Alerts raised #}
+          <td class="small">{{ r.message or '' }}</td>{# Summary or error message #}
+        </tr>{# Row end #}
+      {% else %}{# No runs yet #}
+        <tr><td colspan="7" class="muted">No collection cycles yet.</td></tr>{# Placeholder row #}
+      {% endfor %}{# End of the rows #}
+      </tbody>{# End of the rows section #}
+    </table></div>{# End of the table #}
+  </section>{# End of the run log card #}
+</div>{# End of the grid #}
+{% endblock %}{# End of the content #}

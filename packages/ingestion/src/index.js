@@ -1,7 +1,7 @@
-export { ingestLocations } from "./ingest.js";
-export { tagLocation } from "./location.js";
-export { JsonlStore } from "./store.js";
-export { AppStoreSource } from "./sources/app-store.js";
-export { DevvitRedditSource } from "./sources/devvit-reddit.js";
-export { GoogleMapsSource } from "./sources/google-maps.js";
-export { YelpSource } from "./sources/yelp.js";
+export { ingestLocations } from "./ingest.js"; // Public API: the collection loop
+export { tagLocation } from "./location.js"; // Location matching
+export { JsonlStore } from "./store.js"; // JSONL storage
+export { AppStoreSource } from "./sources/app-store.js"; // App Store source
+export { DevvitRedditSource } from "./sources/devvit-reddit.js"; // Reddit source
+export { GoogleMapsSource } from "./sources/google-maps.js"; // Google Maps source
+export { YelpSource } from "./sources/yelp.js"; // Yelp source

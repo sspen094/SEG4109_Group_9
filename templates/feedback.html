@@ -1,70 +1,70 @@
-{% extends "base.html" %}
-{% block title %}{{ 'Manual tagging queue' if filters.needs_review else 'Feedback' }}{% endblock %}
-{% block content %}
-<div class="page-head">
-  {% if filters.needs_review %}
-  <h1>Manual tagging queue</h1>
-  <p class="muted">Items whose route or stop could not be resolved with confidence wait here for staff instead of being guessed (TR4). Saving an item marks it as reviewed.</p>
-  {% else %}
-  <h1>Feedback</h1>
-  <p class="muted">Every stored item after de-duplication, relevance filtering and personal data removal.{% if can_edit %} Select an item to correct its sentiment or tags (TR5).{% endif %}</p>
-  {% endif %}
-</div>
+{% extends "base.html" %}{# Uses the shared page layout #}
+{% block title %}{{ 'Manual tagging queue' if filters.needs_review else 'Feedback' }}{% endblock %}{# Tab title: the queue or the full list #}
+{% block content %}{# Page content #}
+<div class="page-head">{# Page heading area #}
+  {% if filters.needs_review %}{# Showing only the manual queue #}
+  <h1>Manual tagging queue</h1>{# Queue heading #}
+  <p class="muted">Items whose route or stop could not be resolved with confidence wait here for staff instead of being guessed (TR4). Saving an item marks it as reviewed.</p>{# Explains why items wait here (TR4) #}
+  {% else %}{# Showing all feedback #}
+  <h1>Feedback</h1>{# List heading #}
+  <p class="muted">Every stored item after de-duplication, relevance filtering and personal data removal.{% if can_edit %} Select an item to correct its sentiment or tags (TR5).{% endif %}</p>{# Explains what is listed; staff also get the editing hint #}
+  {% endif %}{# End of the heading choice #}
+</div>{# End of the heading area #}
 
-<form class="filters" method="get" aria-label="Filter feedback">
-  <label>Search text
-    <input type="search" name="q" value="{{ filters.q }}" placeholder="e.g. elevator">
-  </label>
-  <label>Date range
-    <select name="days">{% for value, text in options.date_ranges %}<option value="{{ value }}" {% if filters.days == value %}selected{% endif %}>{{ text }}</option>{% endfor %}</select>
-  </label>
-  <label>Source
-    <select name="source"><option value="">All</option>{% for value, text in options.sources %}<option value="{{ value }}" {% if filters.source == value %}selected{% endif %}>{{ text }}</option>{% endfor %}</select>
-  </label>
-  <label>Sentiment
-    <select name="sentiment"><option value="">All</option>{% for s in options.sentiments %}<option value="{{ s }}" {% if filters.sentiment == s %}selected{% endif %}>{{ s|capitalize }}</option>{% endfor %}</select>
-  </label>
-  <label>Route
-    <select name="route"><option value="">All</option>{% for value, text in options.routes %}<option value="{{ value }}" {% if filters.route == value %}selected{% endif %}>{{ text }}</option>{% endfor %}</select>
-  </label>
-  <label>Stop
-    <select name="stop"><option value="">All</option>{% for s in options.stops %}<option value="{{ s }}" {% if filters.stop == s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select>
-  </label>
-  <label>Issue category
-    <select name="category"><option value="">All</option>{% for c in options.categories %}<option value="{{ c }}" {% if filters.category == c %}selected{% endif %}>{{ c|label }}</option>{% endfor %}</select>
-  </label>
-  <label>Queue
-    <select name="needs_review"><option value="">All items</option><option value="1" {% if filters.needs_review %}selected{% endif %}>Manual tagging only</option></select>
-  </label>
-  <button type="submit">Apply</button>
-  {% if filters.values()|select|list %}<a class="button secondary" href="{{ url_for('feedback') }}">Reset</a>{% endif %}
-</form>
+<form class="filters" method="get" aria-label="Filter feedback">{# Filter form; GET keeps the filters in the URL #}
+  <label>Search text{# Text search field and its label #}
+    <input type="search" name="q" value="{{ filters.q }}" placeholder="e.g. elevator">{# Keeps the current search text #}
+  </label>{# End of the search field #}
+  <label>Date range{# Date range drop-down #}
+    <select name="days">{% for value, text in options.date_ranges %}<option value="{{ value }}" {% if filters.days == value %}selected{% endif %}>{{ text }}</option>{% endfor %}</select>{# One option per range; the current one is selected #}
+  </label>{# End of the date range #}
+  <label>Source{# Source drop-down #}
+    <select name="source"><option value="">All</option>{% for value, text in options.sources %}<option value="{{ value }}" {% if filters.source == value %}selected{% endif %}>{{ text }}</option>{% endfor %}</select>{# "All" plus each source #}
+  </label>{# End of the source filter #}
+  <label>Sentiment{# Sentiment drop-down #}
+    <select name="sentiment"><option value="">All</option>{% for s in options.sentiments %}<option value="{{ s }}" {% if filters.sentiment == s %}selected{% endif %}>{{ s|capitalize }}</option>{% endfor %}</select>{# "All" plus each label #}
+  </label>{# End of the sentiment filter #}
+  <label>Route{# Route drop-down #}
+    <select name="route"><option value="">All</option>{% for value, text in options.routes %}<option value="{{ value }}" {% if filters.route == value %}selected{% endif %}>{{ text }}</option>{% endfor %}</select>{# "All" plus every route #}
+  </label>{# End of the route filter #}
+  <label>Stop{# Station drop-down #}
+    <select name="stop"><option value="">All</option>{% for s in options.stops %}<option value="{{ s }}" {% if filters.stop == s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select>{# "All" plus every station #}
+  </label>{# End of the station filter #}
+  <label>Issue category{# Category drop-down #}
+    <select name="category"><option value="">All</option>{% for c in options.categories %}<option value="{{ c }}" {% if filters.category == c %}selected{% endif %}>{{ c|label }}</option>{% endfor %}</select>{# "All" plus each category, with readable labels #}
+  </label>{# End of the category filter #}
+  <label>Queue{# Queue drop-down #}
+    <select name="needs_review"><option value="">All items</option><option value="1" {% if filters.needs_review %}selected{% endif %}>Manual tagging only</option></select>{# All items, or the manual queue only #}
+  </label>{# End of the queue filter #}
+  <button type="submit">Apply</button>{# Reload the page with these filters #}
+  {% if filters.values()|select|list %}<a class="button secondary" href="{{ url_for('feedback') }}">Reset</a>{% endif %}{# Reset link, shown only when a filter is set #}
+</form>{# End of the filter form #}
 
-<div class="card">
-  <div class="table-wrap">
-    <table>
-      <caption>{% if total > rows|length %}Showing the {{ rows|length }} most recent of {{ "{:,}".format(total) }} items. Narrow the filters to see others.{% else %}{{ total }} item{{ '' if total == 1 else 's' }}{% endif %}</caption>
-      <thead><tr>
-        <th scope="col">Date</th><th scope="col">Source</th><th scope="col">Feedback</th><th scope="col">Sentiment</th>
-        <th scope="col">Route</th><th scope="col">Stop</th><th scope="col">Issue</th><th scope="col"><span class="sr-only">Action</span></th>
-      </tr></thead>
-      <tbody>
-      {% for f in rows %}
-        <tr>
-          <td class="nowrap">{{ f.posted_at[:10] }}</td>
-          <td>{{ f.source|label }}{% if f.origin == 'sample' %} <span class="muted small">(sample)</span>{% endif %}</td>
-          <td class="text"><div class="clamp">{{ f.text }}</div></td>
-          <td><span class="dot {{ f.sentiment }}" aria-hidden="true"></span>{{ f.sentiment|capitalize }} <span class="muted small">{{ '%.2f'|format(f.confidence) }}</span></td>
-          <td>{% if f.route %}{{ f.route|route_name }}{% else %}<span class="tag-missing">{{ 'needs review' if f.needs_review else 'none' }}</span>{% endif %}</td>
-          <td>{{ f.stop or '' }}</td>
-          <td>{{ f.category|label }}</td>
-          <td><a href="{{ url_for('feedback_item', feedback_id=f.id, next=here) }}" aria-label="{{ 'Retag' if can_edit else 'View' }} item {{ f.id }}">{{ 'Retag' if can_edit else 'View' }}</a></td>
-        </tr>
-      {% else %}
-        <tr><td colspan="8" class="muted">{{ 'The manual tagging queue is empty.' if filters.needs_review else 'No feedback matches these filters.' }}</td></tr>
-      {% endfor %}
-      </tbody>
-    </table>
-  </div>
-</div>
-{% endblock %}
+<div class="card">{# Card around the table #}
+  <div class="table-wrap">{# Lets the table scroll sideways #}
+    <table>{# Feedback table #}
+      <caption>{% if total > rows|length %}Showing the {{ rows|length }} most recent of {{ "{:,}".format(total) }} items. Narrow the filters to see others.{% else %}{{ total }} item{{ '' if total == 1 else 's' }}{% endif %}</caption>{# How many items match, and how many are shown #}
+      <thead><tr>{# Column headings #}
+        <th scope="col">Date</th><th scope="col">Source</th><th scope="col">Feedback</th><th scope="col">Sentiment</th>{# Date, source, text and sentiment columns #}
+        <th scope="col">Route</th><th scope="col">Stop</th><th scope="col">Issue</th><th scope="col"><span class="sr-only">Action</span></th>{# Route, stop and issue, plus an "Action" heading only screen readers hear #}
+      </tr></thead>{# End of the headings #}
+      <tbody>{# Table rows #}
+      {% for f in rows %}{# One row per item #}
+        <tr>{# Row start #}
+          <td class="nowrap">{{ f.posted_at[:10] }}</td>{# Date only (YYYY-MM-DD) #}
+          <td>{{ f.source|label }}{% if f.origin == 'sample' %} <span class="muted small">(sample)</span>{% endif %}</td>{# Source, marked "(sample)" for synthetic data #}
+          <td class="text"><div class="clamp">{{ f.text }}</div></td>{# The text, cut to 4 lines; Jinja escapes it #}
+          <td><span class="dot {{ f.sentiment }}" aria-hidden="true"></span>{{ f.sentiment|capitalize }} <span class="muted small">{{ '%.2f'|format(f.confidence) }}</span></td>{# Coloured dot, label and confidence #}
+          <td>{% if f.route %}{{ f.route|route_name }}{% else %}<span class="tag-missing">{{ 'needs review' if f.needs_review else 'none' }}</span>{% endif %}</td>{# Route name, else "needs review" or "none" #}
+          <td>{{ f.stop or '' }}</td>{# Station, if any #}
+          <td>{{ f.category|label }}</td>{# Issue category #}
+          <td><a href="{{ url_for('feedback_item', feedback_id=f.id, next=here) }}" aria-label="{{ 'Retag' if can_edit else 'View' }} item {{ f.id }}">{{ 'Retag' if can_edit else 'View' }}</a></td>{# Link to the item: "Retag" for staff, "View" for executives #}
+        </tr>{# Row end #}
+      {% else %}{# No rows at all #}
+        <tr><td colspan="8" class="muted">{{ 'The manual tagging queue is empty.' if filters.needs_review else 'No feedback matches these filters.' }}</td></tr>{# Says the queue is empty or that nothing matches #}
+      {% endfor %}{# End of the rows #}
+      </tbody>{# End of the rows section #}
+    </table>{# End of the table #}
+  </div>{# End of the scroll wrapper #}
+</div>{# End of the card #}
+{% endblock %}{# End of the content #}

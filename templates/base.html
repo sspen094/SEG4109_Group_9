@@ -1,48 +1,48 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{% block title %}Dashboard{% endblock %} | TRFD</title>
-<link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
-{% block head %}{% endblock %}
-</head>
-<body>
-<a class="skip" href="#main">Skip to main content</a>
-<header class="top">
-  <div class="top-inner">
-    <a class="brand" href="{{ url_for('overview') }}"><span class="brand-mark" aria-hidden="true">TR</span>Transit Rider Feedback Dashboard</a>
-    {% if user %}
-    {% set here = request.endpoint %}
-    <button class="nav-toggle" type="button" aria-controls="primary-nav" aria-expanded="false" hidden>Menu</button>
-    <nav id="primary-nav" aria-label="Main">
-      <ul>
-        <li><a href="{{ url_for('overview') }}" {% if here == 'overview' %}aria-current="page"{% endif %}>Overview</a></li>
-        <li><a href="{{ url_for('feedback') }}" {% if here == 'feedback' and not request.args.get('needs_review') %}aria-current="page"{% endif %}>Feedback</a></li>
-        <li><a href="{{ url_for('feedback', needs_review=1) }}" {% if here == 'feedback' and request.args.get('needs_review') %}aria-current="page"{% endif %}>Manual queue <span class="pill" aria-label="{{ queue_count }} items">{{ queue_count }}</span></a></li>
-        {% if is_admin %}<li><a href="{{ url_for('admin') }}" {% if here == 'admin' %}aria-current="page"{% endif %}>Admin</a></li>{% endif %}
-      </ul>
-    </nav>
-    <div class="who">
-      <span>{{ user.username }} <span class="pill">{{ user.role }}</span></span>
-      <form method="post" action="{{ url_for('logout') }}">
-        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
-        <button type="submit" class="link">Sign out</button>
-      </form>
-    </div>
-    {% endif %}
-  </div>
-</header>
-<main id="main">
-  {% with messages = get_flashed_messages(with_categories=true) %}
-  {% for category, message in messages %}
-  <p class="flash {{ category }}" role="{{ 'alert' if category == 'error' else 'status' }}">{{ message }}</p>
-  {% endfor %}
-  {% endwith %}
-  {% block content %}{% endblock %}
-</main>
-<footer>SEG4105 Group 9 prototype. Usernames, handles and contact details are removed before storage (TR9). Sources without live data use clearly labelled synthetic examples.</footer>
-  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
-{% block scripts %}{% endblock %}
-</body>
-</html>
+<!DOCTYPE html>{# HTML5 document #}
+<html lang="en">{# English page, so screen readers use the right language #}
+<head>{# Page metadata, title and stylesheet #}
+<meta charset="utf-8">{# Text encoding #}
+<meta name="viewport" content="width=device-width, initial-scale=1">{# Fit the page to phone screens #}
+<title>{% block title %}Dashboard{% endblock %} | TRFD</title>{# Tab title: each page's own title, then "| TRFD" #}
+<link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">{# The dashboard stylesheet #}
+{% block head %}{% endblock %}{# Pages can add extra head content here #}
+</head>{# End of the head #}
+<body>{# The visible page #}
+<a class="skip" href="#main">Skip to main content</a>{# Lets keyboard users jump past the header (TR11) #}
+<header class="top">{# Header bar #}
+  <div class="top-inner">{# Centred header content #}
+    <a class="brand" href="{{ url_for('overview') }}"><span class="brand-mark" aria-hidden="true">TR</span>Transit Rider Feedback Dashboard</a>{# Logo and name, linking to the overview #}
+    {% if user %}{# The menu is only for signed-in users #}
+    {% set here = request.endpoint %}{# Name of the current view, used to mark the active link #}
+    <button class="nav-toggle" type="button" aria-controls="primary-nav" aria-expanded="false" hidden>Menu</button>{# Menu button for narrow screens; app.js shows it #}
+    <nav id="primary-nav" aria-label="Main">{# Main navigation #}
+      <ul>{# Navigation links #}
+        <li><a href="{{ url_for('overview') }}" {% if here == 'overview' %}aria-current="page"{% endif %}>Overview</a></li>{# Overview link, marked current on that page #}
+        <li><a href="{{ url_for('feedback') }}" {% if here == 'feedback' and not request.args.get('needs_review') %}aria-current="page"{% endif %}>Feedback</a></li>{# Feedback link, current unless the queue filter is on #}
+        <li><a href="{{ url_for('feedback', needs_review=1) }}" {% if here == 'feedback' and request.args.get('needs_review') %}aria-current="page"{% endif %}>Manual queue <span class="pill" aria-label="{{ queue_count }} items">{{ queue_count }}</span></a></li>{# Manual queue link with its item count #}
+        {% if is_admin %}<li><a href="{{ url_for('admin') }}" {% if here == 'admin' %}aria-current="page"{% endif %}>Admin</a></li>{% endif %}{# Admin link, for administrators only #}
+      </ul>{# End of the links #}
+    </nav>{# End of the navigation #}
+    <div class="who">{# Signed-in user box #}
+      <span>{{ user.username }} <span class="pill">{{ user.role }}</span></span>{# Username and role #}
+      <form method="post" action="{{ url_for('logout') }}">{# Signing out is a POST form #}
+        <input type="hidden" name="csrf" value="{{ csrf_token() }}">{# CSRF token, checked by the server #}
+        <button type="submit" class="link">Sign out</button>{# Styled to look like a link #}
+      </form>{# End of the form #}
+    </div>{# End of the user box #}
+    {% endif %}{# End of the signed-in part #}
+  </div>{# End of the header content #}
+</header>{# End of the header #}
+<main id="main">{# Main content; the skip link jumps here #}
+  {% with messages = get_flashed_messages(with_categories=true) %}{# Messages queued by the last action #}
+  {% for category, message in messages %}{# Each message #}
+  <p class="flash {{ category }}" role="{{ 'alert' if category == 'error' else 'status' }}">{{ message }}</p>{# Errors are announced at once (alert), others politely (status) #}
+  {% endfor %}{# End of the messages #}
+  {% endwith %}{# End of the with block #}
+  {% block content %}{% endblock %}{# Each page's own content goes here #}
+</main>{# End of the main content #}
+<footer>SEG4105 Group 9 prototype. Usernames, handles and contact details are removed before storage (TR9). Sources without live data use clearly labelled synthetic examples.</footer>{# Footer with the privacy rule and the sample data notice #}
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>{# Menu script, run after the page is parsed (defer) #}
+{% block scripts %}{% endblock %}{# Pages can add scripts here #}
+</body>{# End of the visible page #}
+</html>{# End of the document #}
